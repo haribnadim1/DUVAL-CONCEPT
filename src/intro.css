@@ -1,0 +1,79 @@
+/* The curtain layer over the island. Everything is scoped to .intro so it never fights the island UI. */
+.intro {
+  --gold: #d9c4a0; --gold-l: #f2e6cc; --ink-d: #eaf4f7;
+  --gold-text: linear-gradient(180deg, #f6ecd6 0%, #e2cda6 32%, #b89a6c 66%, #7d6440 100%);
+  position: fixed; inset: 0; z-index: 50; overflow: hidden; color: var(--ink-d);
+  font-family: 'Albert Sans Variable', 'Helvetica Neue', Arial, sans-serif;
+}
+/* Fully open: the curtain flies up out of sight. */
+.intro.is-gone { pointer-events: none; }
+.intro.is-gone .intro__curtain, .intro.is-gone .intro__fallback { transform: translateY(-105%); transition: transform 1.3s cubic-bezier(0.6, 0, 0.3, 1); }
+.intro.is-gone .intro__top { opacity: 0; transition: opacity 0.5s; }
+
+.intro__curtain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.intro__fallback { display: none; }
+.no-webgl .intro__curtain { display: none; }
+.no-webgl .intro__fallback { display: block; position: absolute; inset: 0; pointer-events: none; }
+.no-webgl .intro__fallback i { position: absolute; top: 0; bottom: 0; width: 50%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 18%, transparent 80%, rgba(0, 0, 0, 0.5)),
+    repeating-linear-gradient(90deg, #04101c 0, #0b2a44 2.2vw, #1a4c6c 3.3vw, #0b2a44 4.4vw, #04101c 5.6vw); }
+.no-webgl .intro__fallback i:first-child { left: 0; transform: translateX(calc(var(--open, 0) * -72%)); }
+.no-webgl .intro__fallback i:last-child { right: 0; transform: translateX(calc(var(--open, 0) * 72%)); }
+
+/* Top bar while the curtain is shut */
+.intro__top { position: absolute; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; padding: 26px clamp(20px, 3.4vw, 56px);
+  opacity: calc(1 - var(--open, 0) * 1.6); }
+.intro__brand { color: var(--gold); display: inline-flex; }
+.intro__brand svg { width: 84px; height: auto; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)); }
+.intro__cta { font-size: 12.5px; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; text-decoration: none; color: var(--gold-l);
+  padding: 16px 24px; border: 1px solid rgba(217, 196, 160, 0.75); background: rgba(6, 18, 31, 0.25); backdrop-filter: blur(6px); transition: box-shadow 0.4s, border-color 0.4s; }
+.intro__cta:hover { border-color: var(--gold-l); box-shadow: 0 0 0 4px rgba(217, 196, 160, 0.12); }
+
+/* Title on the curtain */
+.intro__title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; padding-bottom: 4vh; }
+.intro__title p { margin: 0; display: flex; justify-content: center; }
+.intro__title [data-half] { display: inline-block; will-change: transform; }
+.intro__kicker { gap: 0.9em; font-size: clamp(12px, 1.25vw, 19px); font-weight: 600; letter-spacing: 0.5em; text-transform: uppercase;
+  color: rgba(217, 196, 160, 0.62); margin-bottom: clamp(4px, 1vh, 16px) !important; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5); }
+.intro__words { gap: 0.22em; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: clamp(96px, 17vw, 290px); line-height: 1; letter-spacing: -0.01em; }
+.intro__words [data-half] { background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent;
+  opacity: 0.86; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55)); padding: 0 0.05em; }
+.intro__words em { font-style: italic; font-weight: 500; }
+
+/* Loader + hint */
+.intro__hint { position: absolute; left: 50%; bottom: 7.5vh; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 18px;
+  background: none; border: 0; color: var(--ink-d); cursor: pointer; font: inherit; padding: 10px 14px; }
+.intro__label { white-space: nowrap; font-size: 12.5px; font-weight: 500; letter-spacing: 0.4em; text-transform: uppercase; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7); transition: opacity 0.6s; }
+.intro__label b { font-weight: 500; }
+.intro__hint [data-ready] { position: absolute; top: 10px; opacity: 0; }
+.intro-ready .intro__hint [data-loading] { opacity: 0; }
+.intro-ready .intro__hint [data-ready] { opacity: 1; }
+.intro__line { position: relative; width: 1px; height: 54px; overflow: hidden; background: rgba(234, 244, 247, 0.16); }
+.intro__line::after { content: ''; position: absolute; inset: 0; background: var(--gold); transform: translateY(-100%); animation: introLoad 1.6s ease-in-out infinite; }
+.intro-ready .intro__line::after { animation: introDrip 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+@keyframes introLoad { 0% { transform: translateY(-100%); } 50% { transform: translateY(0); } 100% { transform: translateY(100%); } }
+@keyframes introDrip { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
+
+/* Island UI waits until the curtain is open, then fades in. */
+body[data-intro] .w-nav, body[data-intro] .labels, body[data-intro] .w-intro, body[data-intro] .w-hint {
+  opacity: 0; pointer-events: none; transition: opacity 0.9s 0.3s, transform 0.9s 0.3s; }
+body[data-intro] .w-intro { transform: translateY(14px); }
+.is-open body[data-intro] .w-nav, .is-open body[data-intro] .labels, .is-open body[data-intro] .w-hint { opacity: 1; pointer-events: auto; }
+.is-open body[data-intro] .w-nav { pointer-events: none; }
+.is-open body[data-intro] .w-intro { opacity: 1; transform: none; }
+.is-open body[data-intro].has-panel .w-intro { opacity: 0; }
+.is-open body[data-intro] .labels { pointer-events: none; }
+
+@media (max-width: 860px) {
+  .intro__top { padding: 18px; }
+  .intro__brand svg { width: 66px; }
+  .intro__cta { padding: 13px 16px; font-size: 11px; letter-spacing: 0.18em; }
+  .intro__kicker { letter-spacing: 0.34em; }
+}
+@media (max-width: 520px) { .intro__label { font-size: 11px; letter-spacing: 0.28em; } }
+@media (prefers-reduced-motion: reduce) {
+  .intro__line::after { animation: none; transform: none; }
+  .intro.is-gone .intro__curtain { transition-duration: 0.01s; }
+}
+.intro.is-gone * { pointer-events: none !important; }
+html:not(.is-open) body[data-intro] .w-nav > *, html:not(.is-open) body[data-intro] .chip { pointer-events: none; }

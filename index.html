@@ -8,75 +8,61 @@
   <title>Dr. Duval | Digital Smile Design, Jumeira Dubai</title>
   <meta name="description" content="Natural-looking veneers and smile makeovers, designed on screen before anything is made. Duval Digital Smile Design Polyclinic, 252 Jumeira Street, Dubai." />
 </head>
-<body>
-  <header class="nav" id="nav">
-    <a class="brand" href="./" aria-label="Duval Clinic, home">
-      <svg class="brand__mark" viewBox="-2 0 98 38" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6">
-        <circle cx="9" cy="28" r="7.7" />
-        <path d="M16.7 2 V36" />
-        <path d="M24.3 19.5 V28 a7.7 7.7 0 0 0 15.4 0 V19.5 M39.7 28 V36" />
-        <path d="M45.5 19.5 L53.5 36 L61.5 19.5" />
-        <path d="M67 36 L75 19.5 L83 36" />
-        <path d="M89.7 2 V36" />
+<body data-intro>
+  <!-- The island, behind the curtain -->
+  <canvas id="world" aria-label="A small 3D island with the Duval clinic. Use the menu to visit each place."></canvas>
+
+  <header class="w-nav">
+    <a class="w-brand" href="./" aria-label="Duval Clinic">
+      <svg viewBox="-2 0 98 38" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6">
+        <circle cx="9" cy="28" r="7.7" /><path d="M16.7 2 V36" /><path d="M24.3 19.5 V28 a7.7 7.7 0 0 0 15.4 0 V19.5 M39.7 28 V36" />
+        <path d="M45.5 19.5 L53.5 36 L61.5 19.5" /><path d="M67 36 L75 19.5 L83 36" /><path d="M89.7 2 V36" />
       </svg>
     </a>
-    <nav class="nav__links" aria-label="Main">
-      <a href="#treatments">Treatments</a>
-      <a href="#smile-design">Smile design</a>
-      <a href="#abroad">Visiting from abroad</a>
-    </nav>
-    <a class="btn btn--ghost nav__cta" data-wa data-track="wa-nav" href="#">Book a consultation</a>
+    <nav class="w-places" id="placeNav" aria-label="Places on the island"></nav>
+    <a class="btn btn--dark" data-wa href="#">Book on WhatsApp</a>
   </header>
 
-  <main>
-    <section class="intro" id="intro" aria-label="Welcome">
-      <div class="intro__pin">
+  <div class="labels" id="labels"></div>
 
-        <!-- Behind the curtain: the stage. The 3D scene will mount in #scene later. -->
-        <div class="stage" aria-hidden="true">
-          <div class="stage__haze"></div>
-          <div class="beam beam--1"><span></span></div>
-          <div class="beam beam--2"><span></span></div>
-          <div class="beam beam--3"><span></span></div>
-          <div class="beam beam--4"><span></span></div>
-          <div class="flare flare--1"></div>
-          <div class="flare flare--2"></div>
-          <div class="flare flare--3"></div>
-          <div class="flare flare--4"></div>
-          <div class="stage__floor"></div>
-        </div>
-        <div id="scene" class="scene" aria-hidden="true"></div>
+  <aside class="panel" id="panel" aria-live="polite">
+    <button class="panel__close" id="panelClose" type="button" aria-label="Back to the island">&times;</button>
+    <div id="panelBody"></div>
+  </aside>
 
-        <div class="hero" id="hero">
-          <p class="eyebrow">Digital smile design &middot; Jumeira, Dubai</p>
-          <h1 class="hero__title">Natural-looking smiles, <em>designed to the millimetre.</em></h1>
-          <p class="hero__lede">Your new smile is planned on screen and previewed with you before anything is made. Veneers, smile makeovers and complete dental care at 252 Jumeira Street.</p>
-          <div class="hero__actions">
-            <a class="btn btn--gold" data-wa data-track="wa-hero" href="#">Book on WhatsApp</a>
-            <a class="link" data-tel data-track="call-hero" href="#">or call 04 222 0222</a>
-          </div>
-          <p class="hero__meta">DHA licensed facility &middot; 4.6 on Google from 209 reviews &middot; 17 insurance plans</p>
-        </div>
+  <div class="w-intro">
+    <p class="w-eyebrow">Digital smile design &middot; Jumeira, Dubai</p>
+    <h1>Natural-looking smiles, <em>designed to the millimetre.</em></h1>
+  </div>
 
-        <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+  <p class="w-hint">Drag to turn the island &middot; click a building to visit</p>
 
-        <!-- The curtain -->
-        <canvas class="curtain" id="curtain" aria-hidden="true"></canvas>
-        <div class="curtain-fallback" aria-hidden="true"><i></i><i></i></div>
+  <!-- The curtain: also the loader -->
+  <div class="intro" id="intro">
+    <canvas class="intro__curtain" id="curtain" aria-hidden="true"></canvas>
+    <div class="intro__fallback" aria-hidden="true"><i></i><i></i></div>
 
-        <div class="title" id="title" aria-hidden="true">
-          <p class="title__kicker"><span data-half="l">Duval Clinic</span><span data-half="r">presents</span></p>
-          <p class="title__words"><span data-half="l">Dr.</span><span data-half="r"><em>Duval</em></span></p>
-        </div>
+    <div class="intro__top">
+      <span class="intro__brand" aria-hidden="true">
+        <svg viewBox="-2 0 98 38" fill="none" stroke="currentColor" stroke-width="2.6">
+          <circle cx="9" cy="28" r="7.7" /><path d="M16.7 2 V36" /><path d="M24.3 19.5 V28 a7.7 7.7 0 0 0 15.4 0 V19.5 M39.7 28 V36" />
+          <path d="M45.5 19.5 L53.5 36 L61.5 19.5" /><path d="M67 36 L75 19.5 L83 36" /><path d="M89.7 2 V36" />
+        </svg>
+      </span>
+      <a class="intro__cta" data-wa href="#">Book a consultation</a>
+    </div>
 
-        <button class="hint" id="hint" type="button">
-          <span class="hint__label" data-loading>Preparing the stage</span>
-          <span class="hint__label" data-ready>Scroll to open the curtain</span>
-          <span class="hint__line"><i id="hintBar"></i></span>
-        </button>
-      </div>
-    </section>
-  </main>
+    <div class="intro__title" id="title" aria-hidden="true">
+      <p class="intro__kicker"><span data-half="l">Duval Clinic</span><span data-half="r">presents</span></p>
+      <p class="intro__words"><span data-half="l">Dr.</span><span data-half="r"><em>Duval</em></span></p>
+    </div>
+
+    <button class="intro__hint" id="hint" type="button">
+      <span class="intro__label" data-loading>Preparing the island <b id="loadNum">0</b>%</span>
+      <span class="intro__label" data-ready>Scroll to open the curtain</span>
+      <span class="intro__line"></span>
+    </button>
+  </div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

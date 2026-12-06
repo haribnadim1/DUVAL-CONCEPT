@@ -20,6 +20,11 @@ import { BUILDERS, BUILDING_SCALE } from './buildings.js';
 const $ = (s) => document.querySelector(s);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
+// Intro mode: the page opens behind the curtain (index.html). The island waits, then glides in.
+const INTRO = document.body.hasAttribute('data-intro');
+let opened = !INTRO;
+let introP = INTRO ? 0 : 1;
+const INTRO_FAR = 92, HOME_DIST = 42;
 
 document.querySelectorAll('[data-wa]').forEach((a) => { a.href = waLink(); a.target = '_blank'; a.rel = 'noopener'; });
 
@@ -47,7 +52,7 @@ const scene = new THREE.Scene();
   scene.background = tex;
 }
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 400);
-camera.position.set(0, 9, 44);
+camera.position.set(0, 9, 44).setLength(INTRO ? INTRO_FAR : 44);
 
 const uniforms = { uTime: { value: 0 } };
 
@@ -174,6 +179,7 @@ controls.rotateSpeed = 0.55;
 controls.zoomSpeed = 0.7;
 controls.autoRotate = !reduced;
 controls.autoRotateSpeed = 0.35;
+if (INTRO) controls.enabled = false;
 controls.addEventListener('start', () => { controls.autoRotate = false; cancelFly(); });
 
 // ---------- Labels ----------
@@ -295,11 +301,12 @@ const ndc = new THREE.Vector2();
 let downAt = null;
 canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', (e) => {
+  if (!opened) return;
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
   const hit = pick(e);
   if (hit) focusPlace(hit);
 });
-canvas.addEventListener('pointermove', (e) => { canvas.style.cursor = pick(e) ? 'pointer' : 'grab'; });
+canvas.addEventListener('pointermove', (e) => { if (!opened) return; canvas.style.cursor = pick(e) ? 'pointer' : 'grab'; });
 function pick(e) {
   ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -355,8 +362,15 @@ function frame() {
   uniforms.uTime.value = t;
 
   shown += ((ready ? 1 : loaded * 0.95) - shown) * 0.08;
-  bar.style.transform = `scaleX(${shown.toFixed(3)})`;
-  pct.textContent = String(Math.round(shown * 100));
+  if (bar) bar.style.transform = `scaleX(${shown.toFixed(3)})`;
+  if (pct) pct.textContent = String(Math.round(shown * 100));
+  api.progress = shown;
+
+  // Intro dolly: far and small behind the curtain, gliding in as it opens.
+  if (!opened) {
+    const k = 1 - (1 - introP) ** 3;
+    camera.position.setLength(THREE.MathUtils.lerp(INTRO_FAR, HOME_DIST, k));
+  }
 
   stepFly(dt);
   if (!fly) controls.update(dt);
@@ -383,7 +397,7 @@ function frame() {
     const x = (tmp.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-tmp.y * 0.5 + 0.5) * window.innerHeight;
     p.chip.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    const vis = facing > 0.25 && ready && (!active || active === p) && y > 76;
+    const vis = facing > 0.25 && ready && opened && (!active || active === p) && y > 76;
     p.chip.classList.toggle('is-hidden', !vis);
   }
 
@@ -393,4 +407,19 @@ function frame() {
 requestAnimationFrame(frame);
 
 // Debug hook for screenshots.
-window.duvalWorld = { camera, controls, focusPlace, PLACES, elevation };
+const api = {
+  camera, controls, focusPlace, PLACES, elevation,
+  progress: 0,
+  get ready() { return ready; },
+  /** 0..1 while the curtain opens. */
+  setIntro(p) { introP = Math.min(1, Math.max(0, p)); },
+  /** Curtain fully open: hand the island to the visitor. */
+  open() {
+    if (opened) return;
+    opened = true;
+    camera.position.setLength(HOME_DIST);
+    controls.enabled = true;
+    document.documentElement.classList.add('is-open');
+  },
+};
+window.duvalWorld = api;
