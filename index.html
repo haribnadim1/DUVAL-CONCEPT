@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#06121F" />
+  <title>Dr. Duval | Digital Smile Design, Jumeira Dubai</title>
+  <meta name="description" content="Natural-looking veneers and smile makeovers, designed on screen before anything is made. Duval Digital Smile Design Polyclinic, 252 Jumeira Street, Dubai." />
+</head>
+<body>
+  <header class="nav" id="nav">
+    <a class="brand" href="./" aria-label="Duval Clinic, home">
+      <svg class="brand__mark" viewBox="-2 0 98 38" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6">
+        <circle cx="9" cy="28" r="7.7" />
+        <path d="M16.7 2 V36" />
+        <path d="M24.3 19.5 V28 a7.7 7.7 0 0 0 15.4 0 V19.5 M39.7 28 V36" />
+        <path d="M45.5 19.5 L53.5 36 L61.5 19.5" />
+        <path d="M67 36 L75 19.5 L83 36" />
+        <path d="M89.7 2 V36" />
+      </svg>
+    </a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#treatments">Treatments</a>
+      <a href="#smile-design">Smile design</a>
+      <a href="#abroad">Visiting from abroad</a>
+    </nav>
+    <a class="btn btn--ghost nav__cta" data-wa data-track="wa-nav" href="#">Book a consultation</a>
+  </header>
+
+  <main>
+    <section class="intro" id="intro" aria-label="Welcome">
+      <div class="intro__pin">
+
+        <!-- Behind the curtain: the stage. The 3D scene will mount in #scene later. -->
+        <div class="stage" aria-hidden="true">
+          <div class="stage__haze"></div>
+          <div class="beam beam--1"><span></span></div>
+          <div class="beam beam--2"><span></span></div>
+          <div class="beam beam--3"><span></span></div>
+          <div class="beam beam--4"><span></span></div>
+          <div class="flare flare--1"></div>
+          <div class="flare flare--2"></div>
+          <div class="flare flare--3"></div>
+          <div class="flare flare--4"></div>
+          <div class="stage__floor"></div>
+        </div>
+        <div id="scene" class="scene" aria-hidden="true"></div>
+
+        <div class="hero" id="hero">
+          <p class="eyebrow">Digital smile design &middot; Jumeira, Dubai</p>
+          <h1 class="hero__title">Natural-looking smiles, <em>designed to the millimetre.</em></h1>
+          <p class="hero__lede">Your new smile is planned on screen and previewed with you before anything is made. Veneers, smile makeovers and complete dental care at 252 Jumeira Street.</p>
+          <div class="hero__actions">
+            <a class="btn btn--gold" data-wa data-track="wa-hero" href="#">Book on WhatsApp</a>
+            <a class="link" data-tel data-track="call-hero" href="#">or call 04 222 0222</a>
+          </div>
+          <p class="hero__meta">DHA licensed facility &middot; 4.6 on Google from 209 reviews &middot; 17 insurance plans</p>
+        </div>
+
+        <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+
+        <!-- The curtain -->
+        <canvas class="curtain" id="curtain" aria-hidden="true"></canvas>
+        <div class="curtain-fallback" aria-hidden="true"><i></i><i></i></div>
+
+        <div class="title" id="title" aria-hidden="true">
+          <p class="title__kicker"><span data-half="l">Duval Clinic</span><span data-half="r">presents</span></p>
+          <p class="title__words"><span data-half="l">Dr.</span><span data-half="r"><em>Duval</em></span></p>
+        </div>
+
+        <button class="hint" id="hint" type="button">
+          <span class="hint__label" data-loading>Preparing the stage</span>
+          <span class="hint__label" data-ready>Scroll to open the curtain</span>
+          <span class="hint__line"><i id="hintBar"></i></span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
