@@ -16,6 +16,10 @@ import { R, buildTerrain, buildWater, elevation, placeOnSurface } from './planet
 import { PLACES } from './places.js';
 import { buildProps, buildBoats, makeBoatRoutes, updateBoats } from './props.js';
 import { BUILDERS, BUILDING_SCALE } from './buildings.js';
+import { LOAD } from '../loading.js';
+
+LOAD.code.done();
+document.fonts.ready.then(() => LOAD.fonts.done());
 
 const $ = (s) => document.querySelector(s);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,10 +81,14 @@ const manager = new THREE.LoadingManager();
 const bar = $('#loadBar');
 const pct = $('#loadPct');
 let loaded = 0;
-manager.onProgress = (_u, l, t) => { loaded = l / t; };
+manager.onProgress = (_u, l, t) => { loaded = l / Math.max(t, 25); LOAD.models.set(loaded); };
+
+// Let the loading screen paint before the heavy island build.
+await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 world.add(buildTerrain());
 world.add(buildWater(uniforms));
+LOAD.terrain.done();
 
 // The pier points at the deepest nearby water.
 function seawardHeading(dir) {
@@ -339,8 +347,13 @@ Promise.all([buildProps(manager, uniforms), buildBoats(manager)]).then(([props, 
     b.rotation.y = Math.PI / 2 + (Math.random() - 0.5) * 0.3;
     pierPlace.group.children[0].add(b);
   }
-  done();
-}).catch((err) => { console.error(err); done(); });
+  LOAD.models.done();
+  return renderer.compileAsync(scene, camera);
+}).catch((err) => { console.error(err); }).then(() => {
+  LOAD.compile.done();
+  composer.render();
+  requestAnimationFrame(() => { LOAD.frame.done(); done(); });
+});
 
 let ready = false;
 function done() {

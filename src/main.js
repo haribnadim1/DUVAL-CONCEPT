@@ -1,8 +1,16 @@
-// Home: the silk curtain is the loader. It stays shut while the island loads behind it,
-// then the visitor scrolls (or taps) it open and the island glides into view.
-import './world/main.js';
+// Home: loading screen (real progress) -> Enter -> shut silk curtain -> scroll it open -> the island.
+import '@fontsource/cormorant-garamond/300.css';
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource/cormorant-garamond/500-italic.css';
+import '@fontsource-variable/albert-sans/index.css';
 import './intro.css';
 import { createCurtain } from './curtain.js';
+import { entered } from './loader.js';
+
+// The island loads in the background while the loading screen draws.
+import('./world/main.js');
 
 const root = document.documentElement;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -13,7 +21,6 @@ const intro = document.getElementById('intro');
 const canvas = document.getElementById('curtain');
 const title = document.getElementById('title');
 const hint = document.getElementById('hint');
-const loadNum = document.getElementById('loadNum');
 const halvesL = title.querySelectorAll('[data-half="l"]');
 const halvesR = title.querySelectorAll('[data-half="r"]');
 
@@ -57,12 +64,9 @@ window.addEventListener('pointermove', (e) => { mouseX = e.clientX / window.inne
 
 function openAll() { auto = { from: target, t: 0 }; }
 
-// --- Loading: wait for fonts, the page and the island ---
-const minShow = new Promise((r) => setTimeout(r, freeze !== null ? 0 : 1400));
-Promise.all([document.fonts.ready, minShow]).then(() => {
-  const wait = () => (window.duvalWorld?.ready ? markReady() : setTimeout(wait, 100));
-  wait();
-});
+// --- The curtain becomes usable once everything has loaded and the visitor pressed Enter ---
+entered.then(() => setTimeout(markReady, 500));
+if (freeze !== null) { document.getElementById('ld').hidden = true; const w = () => (window.duvalWorld?.ready ? markReady() : setTimeout(w, 100)); w(); }
 function markReady() { ready = true; root.classList.add('intro-ready'); if (freeze !== null) target = freeze; }
 
 const t0 = performance.now();
@@ -71,8 +75,6 @@ function frame(now) {
   const time = (now - t0) / 1000;
   const rm = reduced.matches;
   const world = window.duvalWorld;
-
-  loadNum.textContent = String(Math.round((world?.progress ?? 0) * 100));
 
   if (auto) {
     auto.t = Math.min(1, auto.t + 1 / (rm ? 1 : 150));
