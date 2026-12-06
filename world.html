@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#eef3f2" />
+  <title>Duval Island | Dr. Duval, Digital Smile Design, Jumeira Dubai</title>
+</head>
+<body>
+  <canvas id="world" aria-label="A small 3D island with the Duval clinic. Use the menu to visit each place."></canvas>
+
+  <header class="w-nav">
+    <a class="w-brand" href="./" aria-label="Duval Clinic">
+      <svg viewBox="-2 0 98 38" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6">
+        <circle cx="9" cy="28" r="7.7" /><path d="M16.7 2 V36" /><path d="M24.3 19.5 V28 a7.7 7.7 0 0 0 15.4 0 V19.5 M39.7 28 V36" />
+        <path d="M45.5 19.5 L53.5 36 L61.5 19.5" /><path d="M67 36 L75 19.5 L83 36" /><path d="M89.7 2 V36" />
+      </svg>
+    </a>
+    <nav class="w-places" id="placeNav" aria-label="Places on the island"></nav>
+    <a class="btn btn--dark" data-wa href="#">Book on WhatsApp</a>
+  </header>
+
+  <div class="labels" id="labels"></div>
+
+  <aside class="panel" id="panel" aria-live="polite">
+    <button class="panel__close" id="panelClose" type="button" aria-label="Back to the island">&times;</button>
+    <div id="panelBody"></div>
+  </aside>
+
+  <div class="w-intro">
+    <p class="w-eyebrow">Digital smile design &middot; Jumeira, Dubai</p>
+    <h1>Natural-looking smiles, <em>designed to the millimetre.</em></h1>
+  </div>
+
+  <p class="w-hint">Drag to turn the island &middot; click a building to visit</p>
+
+  <div class="w-loader" aria-hidden="true">
+    <p>Building the island</p>
+    <span class="w-loader__num"><b id="loadPct">0</b>%</span>
+    <span class="w-loader__line"><i id="loadBar"></i></span>
+  </div>
+
+  <script type="module" src="/src/world/main.js"></script>
+</body>
+</html>

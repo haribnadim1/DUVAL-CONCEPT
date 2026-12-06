@@ -1,0 +1,54 @@
+import * as THREE from 'three';
+
+// Directions on the planet from latitude/longitude in degrees. +Z faces the camera at start.
+export function dirFromLatLon(lat, lon) {
+  const la = THREE.MathUtils.degToRad(lat);
+  const lo = THREE.MathUtils.degToRad(lon);
+  return new THREE.Vector3(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)).normalize();
+}
+
+// Every place on the island is a section of the site. Copy follows the brief (titles exactly as registered).
+export const PLACES = [
+  {
+    id: 'clinic', n: '01', name: 'The clinic', sub: 'About and team',
+    lat: 14, lon: 2, ground: 0.16, flat: 0.17, building: 'clinic', heading: 0,
+    title: 'A calm clinic on Jumeira Street.',
+    body: [
+      'Duval Digital Smile Design Polyclinic sits at 252 Jumeira Street, Jumeira First.',
+      'Fourteen dentists work here, led by Dr. Duval Aloush, General Dentist, together with a specialist periodontist and a dentist with implantology privileges.',
+      'A Dubai Health Authority licensed facility, no. 0002291.',
+    ],
+  },
+  {
+    id: 'smile', n: '02', name: 'Smile design studio', sub: 'Smile design',
+    lat: 36, lon: -34, ground: 0.2, flat: 0.15, building: 'studio', heading: 0.6,
+    title: 'Your smile, designed before it is made.',
+    body: [
+      'Photos and a conversation first. Then your new smile is designed on screen, to the millimetre.',
+      'You preview it before anything is made, and only then does it become real in porcelain.',
+    ],
+  },
+  {
+    id: 'treatments', n: '03', name: 'Treatment pavilion', sub: 'Treatments',
+    lat: -12, lon: -38, ground: 0.18, flat: 0.16, building: 'pavilion', heading: -0.4,
+    title: 'Six treatments, one careful team.',
+    list: ['Veneers and smile makeovers', 'Digital smile design', 'Dental implants', 'Gum treatment', 'Check-ups and cleaning', 'Crowns and restorations'],
+  },
+  {
+    id: 'abroad', n: '04', name: 'Arrivals pier', sub: 'Visiting from abroad',
+    lat: -24, lon: 34, ground: 0.06, flat: 0.14, building: 'pier', heading: 2.2,
+    title: 'Worth the journey.',
+    body: [
+      'Patients travel to Duval from abroad, some as far as Australia.',
+      'Message us on WhatsApp before you book flights. We will confirm how many visits your treatment needs and how long to stay.',
+    ],
+  },
+  {
+    id: 'contact', n: '05', name: 'The lighthouse', sub: 'Contact',
+    lat: 30, lon: 46, ground: 0.34, flat: 0.12, building: 'lighthouse', heading: 0,
+    title: 'Find us, or just say hello.',
+    contact: true,
+  },
+];
+
+for (const p of PLACES) p.dir = dirFromLatLon(p.lat, p.lon);
