@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "DUVAL-CONCEPT/index.html"
+        ],
+        "createdAt": "2026-12-06T18:31:46.678Z",
+        "reason": "Project brief design system: thin gold rings around buttons on hover (duval-project-brief.md section 5); the Enter button hover ring is that spec"
+      }
+    ]
+  }
+}
