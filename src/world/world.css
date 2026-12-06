@@ -83,7 +83,10 @@ a { color: inherit; }
 @media (max-width: 900px) {
   .w-places { display: none; }
   .w-nav .btn { margin-left: auto; }
-  .w-intro { left: 16px; right: 16px; text-align: left; bottom: 70px; }
-  .panel { top: auto; height: 62vh; bottom: 12px; left: 12px; right: 12px; width: auto; transform: translateY(24px); }
+  .w-intro { left: 18px; right: 18px; top: 86px; bottom: auto; text-align: left; }
+  .w-intro h1 { font-size: 30px; }
+  .panel { top: auto; height: 56vh; bottom: 12px; left: 12px; right: 12px; width: auto; transform: translateY(24px); padding: 26px 22px 22px; }
+  .panel h2 { font-size: 32px; }
+  .has-panel .w-hint { opacity: 0; }
   .chip__sub { display: none; }
 }

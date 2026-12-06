@@ -158,10 +158,6 @@ function lighthouse() {
   // Keeper's house
   g.add(box(0.55, 0.3, 0.4, M.plaster, 0.55, 0.1, 0.1));
   g.add(box(0.6, 0.05, 0.45, M.navy, 0.55, 0.4, 0.1));
-  const light = new THREE.PointLight('#ffd9a0', 2.2, 3.5, 2);
-  light.position.set(0, 1.7, 0);
-  light.castShadow = false;
-  g.add(light);
   return finish(g);
 }
 

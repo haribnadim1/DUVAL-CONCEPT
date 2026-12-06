@@ -9,44 +9,30 @@
   <meta name="description" content="Natural-looking veneers and smile makeovers, designed on screen before anything is made. Duval Digital Smile Design Polyclinic, 252 Jumeira Street, Dubai." />
   <style>
     /* Loading screen: inline so it paints before anything else arrives. */
-    .ld { position: fixed; inset: 0; z-index: 100; background: #f4f1ea; color: #0b2236; font-family: 'Albert Sans Variable', 'Helvetica Neue', Arial, sans-serif;
-      background-image: linear-gradient(rgba(11,34,54,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(11,34,54,.07) 1px, transparent 1px),
-        linear-gradient(rgba(11,34,54,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(11,34,54,.035) 1px, transparent 1px);
-      background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px; background-position: center; transition: opacity .9s ease, visibility 0s .9s; }
+    .ld { position: fixed; inset: 0; z-index: 100; color: #eaf4f7; font-family: 'Albert Sans Variable', 'Helvetica Neue', Arial, sans-serif;
+      background: radial-gradient(70% 60% at 50% 46%, #0f2c44 0%, #081a2b 55%, #06121f 100%); transition: opacity .9s ease, visibility 0s .9s; }
     .ld.is-done { opacity: 0; visibility: hidden; }
-    .ld.is-done .ld__art { scale: 1.04; }
-    .ld__corner { position: absolute; width: 22px; height: 22px; border: 0 solid rgba(11,34,54,.45); }
+    .ld__corner { position: absolute; width: 22px; height: 22px; border: 0 solid rgba(217,196,160,.45); }
     .ld__corner--tl { top: 18px; left: 18px; border-width: 1px 0 0 1px; } .ld__corner--tr { top: 18px; right: 18px; border-width: 1px 1px 0 0; }
     .ld__corner--bl { bottom: 18px; left: 18px; border-width: 0 0 1px 1px; } .ld__corner--br { bottom: 18px; right: 18px; border-width: 0 1px 1px 0; }
     .ld__tl { position: absolute; top: 34px; left: 44px; } .ld__tr { position: absolute; top: 34px; right: 44px; text-align: right; }
-    .ld__name { margin: 0; font: 400 26px/1 'Cormorant Garamond', Georgia, serif; }
-    .ld__small { margin: 6px 0 0; font-size: 12px; color: rgba(11,34,54,.74); letter-spacing: .02em; }
-    .ld__sheet { margin: 0; font-size: 12.5px; font-weight: 600; }
-    .ld__art { position: absolute; left: 50%; top: 47%; width: min(760px, 92vw); transform: translate(-50%, -50%); transition: scale 1.2s cubic-bezier(.2,.7,.2,1); }
-    .ld svg { width: 100%; height: auto; overflow: visible; display: block; transform: translate(0, 0); }
-    .ld-d { fill: none; stroke: #0b2236; stroke-width: 1.2; }
-    .ld-guide { stroke: rgba(11,34,54,.32); stroke-dasharray: 2 6 !important; stroke-dashoffset: 0 !important; }
-    .ld-ring { stroke: rgba(11,34,54,.22); }
-    .ld-lip { stroke: #a98c63; stroke-width: 1.4; }
-    .ld-tooth { stroke-width: 1.6; }
-    .ld-dim { stroke: rgba(11,34,54,.5); }
-    .ld-t { font-size: 11px; fill: rgba(11,34,54,.74); text-anchor: middle; opacity: 0; transition: opacity .6s; }
-    .ld-mark { opacity: 0; transition: opacity .6s; font-size: 11px; fill: #0b2236; }
-    .ld-mark circle { fill: #f4f1ea; stroke: #2c7a6b; stroke-width: 1.2; } .ld-mark .ld-mark__dot { fill: #2c7a6b; stroke: none; }
-    .ld.show-labels .ld-t, .ld.show-labels .ld-mark { opacity: 1; }
+    .ld__name { margin: 0; font: 400 26px/1 'Cormorant Garamond', Georgia, serif; color: #f2e6cc; }
+    .ld__small { margin: 6px 0 0; font-size: 12px; color: rgba(234,244,247,.72); letter-spacing: .02em; }
+    .ld__tooth { position: absolute; left: 50%; top: 46%; width: min(64vh, 86vw); height: min(64vh, 86vw); transform: translate(-50%, -50%); transition: scale 1.2s cubic-bezier(.2,.7,.2,1); }
+    .ld.is-done .ld__tooth { scale: 1.06; }
     .ld__bl { position: absolute; left: 44px; bottom: 36px; }
-    .ld__status { margin: 0 0 4px; font-size: 12.5px; color: rgba(11,34,54,.74); }
-    .ld__pct { margin: 0; font: 300 clamp(64px, 9vw, 120px)/.9 'Cormorant Garamond', Georgia, serif; letter-spacing: -.02em; }
-    .ld__pct small { font-size: .32em; color: #2c7a6b; margin-left: .08em; }
-    .ld__enter { position: absolute; left: 50%; bottom: 13vh; transform: translate(-50%, 10px); display: inline-flex; align-items: center; gap: 12px;
-      padding: 15px 16px 15px 24px; border: 0; border-radius: 999px; background: #0b2236; color: #f2e6cc; font: 500 15px/1 inherit; font-family: inherit; cursor: pointer;
-      opacity: 0; pointer-events: none; transition: opacity .6s, transform .6s, box-shadow .3s; box-shadow: 0 10px 30px rgba(11,34,54,.2); }
+    .ld__status { margin: 0 0 4px; font-size: 12.5px; color: rgba(234,244,247,.74); }
+    .ld__pct { margin: 0; font: 300 clamp(64px, 9vw, 120px)/.9 'Cormorant Garamond', Georgia, serif; letter-spacing: -.02em; color: #f2e6cc; }
+    .ld__pct small { font-size: .32em; color: #d9c4a0; margin-left: .08em; }
+    .ld__enter { position: absolute; left: 50%; bottom: 10vh; transform: translate(-50%, 10px); display: inline-flex; align-items: center; gap: 12px;
+      padding: 15px 16px 15px 24px; border: 1px solid rgba(217,196,160,.8); border-radius: 999px; background: rgba(6,18,31,.4); color: #f2e6cc; font: 500 15px/1 inherit; font-family: inherit; cursor: pointer;
+      opacity: 0; pointer-events: none; transition: opacity .6s, transform .6s, border-color .3s, background .3s; }
     .ld__enter i { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #d9c4a0; color: #0b2236; font-style: normal; font-size: 14px; }
-    .ld__enter:hover { box-shadow: 0 0 0 4px rgba(217,196,160,.45), 0 10px 30px rgba(11,34,54,.2); }
+    .ld__enter:hover { border-color: #f2e6cc; background: rgba(217,196,160,.12); }
     .ld.is-ready .ld__enter { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
-    .ld__note { position: absolute; left: 50%; bottom: calc(13vh - 34px); transform: translateX(-50%); margin: 0; font-size: 12px; color: rgba(11,34,54,.72); opacity: 0; transition: opacity .6s .2s; white-space: nowrap; }
+    .ld__note { position: absolute; left: 50%; bottom: calc(10vh - 34px); transform: translateX(-50%); margin: 0; font-size: 12px; color: rgba(234,244,247,.72); opacity: 0; transition: opacity .6s .2s; white-space: nowrap; }
     .ld.is-ready .ld__note { opacity: 1; }
-    @media (max-width: 700px) { .ld__tr { display: none; } .ld__tl { left: 28px; top: 28px; } .ld__bl { left: 28px; bottom: 28px; } .ld__art { top: 42%; } .ld__enter { bottom: 18vh; } .ld__note { bottom: calc(18vh - 34px); } }
+    @media (max-width: 700px) { .ld__tr { display: none; } .ld__tl { left: 28px; top: 28px; } .ld__bl { left: 28px; bottom: 28px; } .ld__tooth { top: 42%; } .ld__enter { bottom: 18vh; } .ld__note { bottom: calc(18vh - 34px); } }
   </style>
 </head>
 <body data-intro>
@@ -55,26 +41,8 @@
     <span class="ld__corner ld__corner--tl"></span><span class="ld__corner ld__corner--tr"></span>
     <span class="ld__corner ld__corner--bl"></span><span class="ld__corner ld__corner--br"></span>
     <div class="ld__tl"><p class="ld__name">Dr. Duval</p><p class="ld__small">Digital smile design &middot; Jumeira, Dubai</p></div>
-    <div class="ld__tr"><p class="ld__sheet">Sheet 01 &mdash; Your smile</p><p class="ld__small">Drawn to the millimetre</p><p class="ld__small">Golden proportion 1 : 0.618</p></div>
-    <div class="ld__art">
-      <svg viewBox="100 50 600 340" aria-hidden="true">
-        <path class="ld-d ld-guide" d="M120 250 H680" />
-        <path class="ld-d ld-guide" d="M400 96 V392" />
-        <path class="ld-d ld-ring" d="M400 82 a168 168 0 1 1 -0.1 0" />
-        <path class="ld-d ld-lip" d="M196 204 Q300 150 400 166 Q500 150 604 204" />
-        <path class="ld-d ld-lip" d="M196 210 Q400 372 604 210" />
-        <path class="ld-d ld-tooth" d="M400.0 169.1 L400.0 273.6 Q400.0 283.6 410.0 283.6 L475.0 283.6 Q485.0 283.6 485.0 273.6 L485.0 169.1" />
-        <path class="ld-d ld-tooth" d="M315.0 169.1 L315.0 273.6 Q315.0 283.6 325.0 283.6 L390.0 283.6 Q400.0 283.6 400.0 273.6 L400.0 169.1" />
-        <path class="ld-d ld-tooth" d="M485.0 175.7 L485.0 259.7 Q485.0 269.7 495.0 269.7 L527.5 269.7 Q537.5 269.7 537.5 259.7 L537.5 175.7" />
-        <path class="ld-d ld-tooth" d="M262.5 175.7 L262.5 259.7 Q262.5 269.7 272.5 269.7 L305.0 269.7 Q315.0 269.7 315.0 259.7 L315.0 175.7" />
-        <path class="ld-d ld-tooth" d="M537.5 182.7 L537.5 245.8 Q537.5 254.9 546.6 254.9 L560.9 254.9 Q570.0 254.9 570.0 245.8 L570.0 182.7" />
-        <path class="ld-d ld-tooth" d="M230.0 182.7 L230.0 245.8 Q230.0 254.9 239.1 254.9 L253.4 254.9 Q262.5 254.9 262.5 245.8 L262.5 182.7" />
-        <path class="ld-d ld-dim" d="M230.0 336 H570.0 M230.0 330 V342 M262.5 330 V342 M315.0 330 V342 M400.0 330 V342 M485.0 330 V342 M537.5 330 V342 M570.0 330 V342" />
-        <text class="ld-t" x="442.5" y="360">1</text><text class="ld-t" x="357.5" y="360">1</text><text class="ld-t" x="511.3" y="360">0.618</text><text class="ld-t" x="288.7" y="360">0.618</text><text class="ld-t" x="553.8" y="360">0.382</text><text class="ld-t" x="246.2" y="360">0.382</text>
-        <g class="ld-mark"><circle cx="357.5" cy="249.6" r="7" /><circle class="ld-mark__dot" cx="357.5" cy="249.6" r="2.4" /><text x="369.5" y="253.6">11</text></g>
-        <g class="ld-mark"><circle cx="442.5" cy="249.6" r="7" /><circle class="ld-mark__dot" cx="442.5" cy="249.6" r="2.4" /><text x="454.5" y="253.6">21</text></g>
-      </svg>
-    </div>
+    <div class="ld__tr"><p class="ld__small">Digital smile design</p><p class="ld__small">252 Jumeira Street, Dubai</p></div>
+    <canvas class="ld__tooth" id="ldTooth" aria-hidden="true"></canvas>
     <div class="ld__bl"><p class="ld__status" id="ldStatus">Preparing the drawing</p><p class="ld__pct"><span id="ldPct">0</span><small>%</small></p></div>
     <button class="ld__enter" id="ldEnter" type="button">Enter <i aria-hidden="true">&rarr;</i></button>
     <p class="ld__note">Then scroll to open the curtain</p>

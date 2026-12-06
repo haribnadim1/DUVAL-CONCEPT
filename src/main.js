@@ -25,6 +25,11 @@ const halvesL = title.querySelectorAll('[data-half="l"]');
 const halvesR = title.querySelectorAll('[data-half="r"]');
 
 const curtain = q.has('still') ? null : createCurtain(canvas);
+// Touch devices: say swipe, not scroll.
+if (window.matchMedia('(pointer: coarse)').matches) {
+  document.querySelectorAll('[data-ready]').forEach((n) => { n.textContent = 'Swipe up to open the curtain'; });
+  const note = document.querySelector('.ld__note'); if (note) note.textContent = 'Then swipe up to open the curtain';
+}
 if (!curtain) root.classList.add('no-webgl');
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));

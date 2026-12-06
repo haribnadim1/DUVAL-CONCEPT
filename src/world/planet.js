@@ -102,7 +102,7 @@ export function buildTerrain() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
-  mesh.castShadow = true;
+  mesh.castShadow = false; // hills are gentle; skipping 40k triangles in the shadow pass
   mesh.name = 'terrain';
   return mesh;
 }

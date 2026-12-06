@@ -50,7 +50,7 @@ float folds(float s, float v, float seed){
 
 vec3 shadePanel(float u, float v, float panelW, float seed, vec2 p, float aspect){
   // Fabric is half the screen wide when closed; gathering squeezes it into panelW.
-  float fabric = 0.5 * aspect;
+  float fabric = max(0.5 * aspect, 0.85); // phones keep several folds per panel
   float sF = u * fabric;
   float e = 0.0015;
   float h   = folds(sF, v, seed);

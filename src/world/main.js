@@ -6,10 +6,6 @@ import './world.css';
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import { CLINIC, waLink, telLink } from '../config.js';
 import { R, buildTerrain, buildWater, elevation, placeOnSurface } from './planet.js';
@@ -28,19 +24,29 @@ const params = new URLSearchParams(location.search);
 const INTRO = document.body.hasAttribute('data-intro');
 let opened = !INTRO;
 let introP = INTRO ? 0 : 1;
-const INTRO_FAR = 92, HOME_DIST = 42;
+// Home distance fits the whole island on any screen shape (portrait phones need the camera further back).
+function homeDist() {
+  const aspect = window.innerWidth / window.innerHeight;
+  const halfV = THREE.MathUtils.degToRad(16);
+  const fitW = 11.6 / (Math.tan(halfV) * aspect * 0.94);
+  return Math.max(42, fitW);
+}
+const introFar = () => homeDist() * 2.1;
 
 document.querySelectorAll('[data-wa]').forEach((a) => { a.href = waLink(); a.target = '_blank'; a.rel = 'noopener'; });
 
 // ---------- Renderer ----------
 const canvas = $('#world');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Phones and small screens get a lighter tier; resolution also adapts to the measured frame rate.
+const MOBILE = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 800;
+let dpr = Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 1.6);
+renderer.setPixelRatio(dpr);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoftShadowMap was removed in three r187; softness comes from shadow.radius
 
 const scene = new THREE.Scene();
 {
@@ -56,7 +62,7 @@ const scene = new THREE.Scene();
   scene.background = tex;
 }
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 400);
-camera.position.set(0, 9, 44).setLength(INTRO ? INTRO_FAR : 44);
+camera.position.set(0, 9, 44).setLength(INTRO ? introFar() : homeDist());
 
 const uniforms = { uTime: { value: 0 } };
 
@@ -64,7 +70,8 @@ const uniforms = { uTime: { value: 0 } };
 scene.add(new THREE.HemisphereLight('#f4f7ff', '#d9c7a2', 0.85));
 const sun = new THREE.DirectionalLight('#fff1d8', 3.1);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
+renderer.shadowMap.autoUpdate = false; // updated only when the light moves (see frame loop)
 sun.shadow.camera.left = -13; sun.shadow.camera.right = 13;
 sun.shadow.camera.top = 13; sun.shadow.camera.bottom = -13;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 60;
@@ -84,7 +91,7 @@ let loaded = 0;
 manager.onProgress = (_u, l, t) => { loaded = l / Math.max(t, 25); LOAD.models.set(loaded); };
 
 // Let the loading screen paint before the heavy island build.
-await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+await new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); });
 
 world.add(buildTerrain());
 world.add(buildWater(uniforms));
@@ -113,7 +120,14 @@ for (const p of PLACES) {
   if (p.building === 'pier') p.heading = seawardHeading(p.dir);
   placeOnSurface(g, p.dir, p.ground, p.heading);
   g.userData.place = p;
-  b.traverse((o) => { if (o.isMesh) { o.userData.place = p; clickables.push(o); } });
+  // One invisible box per place for picking (cheap to raycast).
+  const box = new THREE.Box3().setFromObject(b);
+  const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  const proxy = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), new THREE.MeshBasicMaterial({ visible: false }));
+  proxy.position.copy(mid);
+  proxy.userData.place = p;
+  b.add(proxy);
+  clickables.push(proxy);
   p.group = g;
   world.add(g);
 }
@@ -170,11 +184,25 @@ const clouds = new THREE.Group();
 }
 
 // ---------- Post ----------
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.4, 0.5, 2.2);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
+// Lamps glow with cheap additive sprites instead of a full-screen bloom pass.
+{
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  rg.addColorStop(0, 'rgba(255,236,196,1)'); rg.addColorStop(0.25, 'rgba(255,214,150,0.55)'); rg.addColorStop(1, 'rgba(255,214,150,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+  const glowMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  const lamps = [];
+  world.traverse((o) => { if (o.isMesh && o.material.emissiveIntensity > 4) lamps.push(o); });
+  for (const l of lamps) {
+    const s = new THREE.Sprite(glowMat);
+    const big = l.geometry.type === 'CylinderGeometry';
+    s.scale.setScalar(big ? 1.6 : 0.32);
+    s.castShadow = false;
+    l.add(s);
+  }
+}
+
+function renderFrame() { renderer.render(scene, camera); }
 
 // ---------- Controls ----------
 const controls = new OrbitControls(camera, canvas);
@@ -182,7 +210,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
 controls.minDistance = 17;
-controls.maxDistance = 60;
+controls.maxDistance = homeDist() * 1.4;
 controls.rotateSpeed = 0.55;
 controls.zoomSpeed = 0.7;
 controls.autoRotate = !reduced;
@@ -226,13 +254,14 @@ function focusPlace(p) {
   const south = new THREE.Vector3(0, -1, 0).projectOnPlane(up);
   if (south.lengthSq() < 1e-4) south.set(0, 0, 1).projectOnPlane(up);
   south.normalize();
-  const camEnd = site.clone().add(up.clone().multiplyScalar(5.6)).add(south.clone().multiplyScalar(6.6));
+  const far = window.innerWidth > 900 ? 1 : 1.7; // phones: narrower view, step back
+  const camEnd = site.clone().add(up.clone().multiplyScalar(5.6 * far)).add(south.clone().multiplyScalar(6.6 * far));
   // Shift the look-at point to the right so the building sits left of the panel (desktop only).
   const fwd = site.clone().sub(camEnd).normalize();
   const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
   const panelShift = window.innerWidth > 900 ? 2.1 : 0;
-  const mobileDrop = window.innerWidth > 900 ? 0 : 1.2;
-  const targetEnd = site.clone().add(right.multiplyScalar(panelShift)).add(south.clone().multiplyScalar(-mobileDrop));
+  const mobileDrop = window.innerWidth > 900 ? 0 : 3.2; // aim below the building so it sits above the panel
+  const targetEnd = site.clone().add(right.multiplyScalar(panelShift)).add(south.clone().multiplyScalar(mobileDrop));
   startFly(camEnd, targetEnd, reduced ? 0.01 : 2.4);
   controls.minDistance = 3.5;
   controls.maxDistance = 14;
@@ -297,8 +326,8 @@ function closePanel() {
   document.body.classList.remove('has-panel');
   PLACES.forEach((q) => { q.chip.classList.remove('is-active'); q.navBtn.classList.remove('is-active'); });
   controls.minDistance = 17;
-  controls.maxDistance = 60;
-  startFly(camera.position.clone().normalize().multiplyScalar(40), new THREE.Vector3(), reduced ? 0.01 : 1.8);
+  controls.maxDistance = homeDist() * 1.4;
+  startFly(camera.position.clone().normalize().multiplyScalar(homeDist()), new THREE.Vector3(), reduced ? 0.01 : 1.8);
 }
 $('#panelClose').addEventListener('click', closePanel);
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) closePanel(); });
@@ -314,7 +343,8 @@ canvas.addEventListener('pointerup', (e) => {
   const hit = pick(e);
   if (hit) focusPlace(hit);
 });
-canvas.addEventListener('pointermove', (e) => { if (!opened) return; canvas.style.cursor = pick(e) ? 'pointer' : 'grab'; });
+let hoverEvt = null;
+canvas.addEventListener('pointermove', (e) => { if (opened && e.buttons === 0 && e.pointerType === 'mouse') hoverEvt = e; }, { passive: true });
 function pick(e) {
   ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -326,7 +356,6 @@ function pick(e) {
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h);
-  composer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -351,8 +380,9 @@ Promise.all([buildProps(manager, uniforms), buildBoats(manager)]).then(([props, 
   return renderer.compileAsync(scene, camera);
 }).catch((err) => { console.error(err); }).then(() => {
   LOAD.compile.done();
-  composer.render();
-  requestAnimationFrame(() => { LOAD.frame.done(); done(); });
+  renderFrame();
+  let fin = false; const finish = () => { if (!fin) { fin = true; LOAD.frame.done(); done(); } };
+  requestAnimationFrame(finish); setTimeout(finish, 120);
 });
 
 let ready = false;
@@ -368,6 +398,8 @@ function done() {
 // ---------- Loop ----------
 const clock = new THREE.Clock();
 const camDir = new THREE.Vector3();
+const lastShadowDir = new THREE.Vector3();
+let frameNo = 0, perfAcc = 0, perfN = 0;
 let shown = 0;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -382,16 +414,30 @@ function frame() {
   // Intro dolly: far and small behind the curtain, gliding in as it opens.
   if (!opened) {
     const k = 1 - (1 - introP) ** 3;
-    camera.position.setLength(THREE.MathUtils.lerp(INTRO_FAR, HOME_DIST, k));
+    camera.position.setLength(THREE.MathUtils.lerp(introFar(), homeDist(), k));
   }
 
   stepFly(dt);
   if (!fly) controls.update(dt);
+  if (hoverEvt) { canvas.style.cursor = pick(hoverEvt) ? 'pointer' : 'grab'; hoverEvt = null; }
 
   // Sun follows the camera a little, from the upper left, so the visible side is always lit.
   camDir.copy(camera.position).normalize();
   const side = new THREE.Vector3().crossVectors(camDir, camera.up).normalize();
   sun.position.copy(camDir).multiplyScalar(30).add(side.multiplyScalar(-16)).add(camera.up.clone().multiplyScalar(18));
+  // Re-render the shadow map only when the light has moved (at most every other frame), plus a slow refresh for clouds.
+  frameNo++;
+  const moved = lastShadowDir.angleTo(camDir) > 0.004;
+  if ((moved && frameNo % 2 === 0) || frameNo % 12 === 0 || frameNo < 3) { renderer.shadowMap.needsUpdate = true; lastShadowDir.copy(camDir); }
+  // Adaptive resolution: if frames are slow for a second, render fewer pixels.
+  if (ready && opened) {
+    perfAcc += dt; perfN++;
+    if (perfAcc > 1.2) {
+      const avg = perfAcc / perfN;
+      if (avg > 0.036 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); resize(); }
+      perfAcc = 0; perfN = 0;
+    }
+  }
 
   if (!reduced) {
     clouds.children.forEach((c) => c.rotateOnAxis(c.userData.axis, c.userData.speed * dt));
@@ -414,14 +460,21 @@ function frame() {
     p.chip.classList.toggle('is-hidden', !vis);
   }
 
-  composer.render();
+  renderFrame();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // Debug hook for screenshots.
 const api = {
-  camera, controls, focusPlace, PLACES, elevation,
+  camera, controls, focusPlace, PLACES, elevation, renderer, scene,
+  /** Debug: ms per frame with the GPU forced to finish (n frames). */
+  bench(n = 40) {
+    const gl = renderer.getContext(); const px = new Uint8Array(4);
+    const t = performance.now();
+    for (let i = 0; i < n; i++) { renderFrame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    return +((performance.now() - t) / n).toFixed(2);
+  },
   progress: 0,
   get ready() { return ready; },
   /** 0..1 while the curtain opens. */
@@ -430,7 +483,7 @@ const api = {
   open() {
     if (opened) return;
     opened = true;
-    camera.position.setLength(HOME_DIST);
+    camera.position.setLength(homeDist());
     controls.enabled = true;
     document.documentElement.classList.add('is-open');
   },
