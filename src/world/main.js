@@ -9,7 +9,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import { CLINIC, waLink, telLink } from '../config.js';
 import { R, buildTerrain, buildWater, elevation, placeOnSurface } from './planet.js';
-import { PLACES } from './places.js';
+import { PLACES, REVIEW_THEMES } from './places.js';
 import { buildProps, buildBoats, makeBoatRoutes, updateBoats } from './props.js';
 import { BUILDERS, BUILDING_SCALE } from './buildings.js';
 import { LOAD } from '../loading.js';
@@ -137,6 +137,8 @@ let routes = [];
 const flags = [];
 const spinners = [];
 world.traverse((o) => { if (o.name === 'flag') flags.push(o); if (o.name === 'smileArc') spinners.push(o); });
+const updaters = [];
+world.traverse((o) => { if (typeof o.userData.update === 'function') updaters.push(o.userData.update); });
 
 // Clouds: soft clusters orbiting the island.
 const clouds = new THREE.Group();
@@ -350,6 +352,15 @@ function openPanel(p) {
   let html = `<p class="panel__eyebrow">${p.n} &mdash; ${p.sub}</p><h2>${p.title}</h2>`;
   if (p.body) html += p.body.map((t) => `<p>${t}</p>`).join('');
   if (p.list) html += `<ol class="panel__list">${p.list.map((t) => `<li>${t}</li>`).join('')}</ol>`;
+  if (p.reviews) {
+    const stars = '&#9733;&#9733;&#9733;&#9733;&#9733;';
+    html += `<div class="rv-score"><b>${CLINIC.rating.toFixed(1)}</b><span class="rv-stars" aria-hidden="true">${stars}</span><span>${CLINIC.reviewCount} Google reviews</span></div>
+      <p>What patients mention most in their reviews:</p>
+      <ul class="rv-themes">${REVIEW_THEMES.map((t) => `<li>${t}</li>`).join('')}</ul>
+      <p><a class="link" href="${CLINIC.reviewsUrl}" target="_blank" rel="noopener">Read every review on Google</a></p>
+      <p class="panel__eyebrow rv-label">Videos from the clinic</p>
+      <div class="rv-videos">${[1, 2, 3].map(() => `<div class="rv-video"><span aria-hidden="true">&#9654;</span><small>${CLINIC.instagram ? '' : 'Coming soon'}</small></div>`).join('')}</div>`;
+  }
   if (p.contact) {
     html += `<dl class="panel__facts">
       <dt>Visit</dt><dd>${CLINIC.address}</dd>
@@ -492,6 +503,7 @@ function frame() {
     updateBoats(routes, t);
     flags.forEach((f) => { f.rotation.y = Math.sin(t * 3 + f.id) * 0.25; });
     spinners.forEach((o) => { o.rotation.y = t * 0.35; });
+    updaters.forEach((fn) => fn(t));
     const sp = world.getObjectByName('sparkles');
     if (sp) sp.rotation.y += dt * 0.01;
   } else if (routes.length && !routes.placed) { updateBoats(routes, 0); routes.placed = true; }

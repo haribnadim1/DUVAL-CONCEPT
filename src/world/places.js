@@ -49,6 +49,22 @@ export const PLACES = [
     title: 'Find us, or just say hello.',
     contact: true,
   },
+  {
+    id: 'reviews', n: '06', name: 'Open-air cinema', sub: 'Reviews and videos',
+    lat: -34, lon: 5, ground: 0.14, flat: 0.17, building: 'cinema', heading: 0,
+    title: 'What patients say about Duval.',
+    reviews: true,
+  },
+];
+
+// What reviews mention most (themes, not quotes). Source: Google reviews, November 2026.
+export const REVIEW_THEMES = [
+  'Natural-looking results',
+  'Patients fly in from abroad, as far as Australia',
+  'Veneers still perfect years later',
+  'A warm welcome, down to a smoothie on arrival',
+  'Precise, never rushed',
+  'Work that patients describe as artistry',
 ];
 
 for (const p of PLACES) p.dir = dirFromLatLon(p.lat, p.lon);

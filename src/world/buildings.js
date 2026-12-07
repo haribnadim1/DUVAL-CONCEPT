@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { REVIEW_THEMES } from './places.js';
+import { CLINIC } from '../config.js';
 
 // Buildings are modelled in code so they belong to Duval: white plaster, navy glass, gold details.
 const M = {
@@ -279,5 +281,134 @@ function lighthouse() {
   return finish(g);
 }
 
-export const BUILDERS = { clinic, studio, pavilion, pier, lighthouse };
-export const BUILDING_SCALE = { clinic: 0.62, studio: 0.9, pavilion: 0.9, pier: 0.85, lighthouse: 0.95 };
+
+/**
+ * 06: open-air cinema by the beach (Reviews and videos). A big screen cycles the Google rating and the
+ * review themes, a marquee of warm bulbs runs above it, and curved rows of benches face the screen.
+ * group.userData.update(time) animates the screen and the bulbs (called from the frame loop).
+ */
+function cinema() {
+  const g = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: '#f7f5ef', roughness: 0.8 });
+  const navy = new THREE.MeshStandardMaterial({ color: '#0f2a42', roughness: 0.55 });
+  const deck = new THREE.MeshStandardMaterial({ color: '#cdb89a', roughness: 0.9 });
+  const cushion = new THREE.MeshStandardMaterial({ color: '#16314a', roughness: 0.75 });
+  const gold = new THREE.MeshStandardMaterial({ color: '#c9a46a', roughness: 0.3, metalness: 0.85 });
+
+  // Deck
+  g.add(box(2.3, 0.06, 1.9, deck, 0, 0, 0.1, 0.02));
+  // Screen: frame on two posts, slight backward lean
+  const scr = new THREE.Group();
+  scr.position.set(0, 0.06, -0.62);
+  scr.rotation.x = -0.06;
+  g.add(scr);
+  scr.add(box(0.08, 1.25, 0.08, white, -0.86, 0, 0, 0.01));
+  scr.add(box(0.08, 1.25, 0.08, white, 0.86, 0, 0, 0.01));
+  scr.add(box(1.72, 0.98, 0.05, navy, 0, 0.3, 0, 0.015));
+  // Screen surface (canvas, glowing)
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 560;
+  const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const screenMat = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 1.15, roughness: 0.6 });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.875), screenMat);
+  screen.position.set(0, 0.79, 0.027);
+  scr.add(screen);
+  // Marquee with bulbs and gold letters
+  const mq = document.createElement('canvas'); mq.width = 1024; mq.height = 160;
+  const m = mq.getContext('2d');
+  m.fillStyle = '#0b2236'; m.fillRect(0, 0, 1024, 160);
+  m.fillStyle = '#e8d3a8'; m.textAlign = 'center'; m.textBaseline = 'middle';
+  m.font = '500 84px "Cormorant Garamond", Georgia, serif';
+  m.fillText(`${CLINIC.rating.toFixed(1)} ★ on Google`, 512, 84);
+  const mqTex = new THREE.CanvasTexture(mq); mqTex.colorSpace = THREE.SRGBColorSpace;
+  scr.add(box(1.4, 0.24, 0.07, navy, 0, 1.28, 0, 0.015));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.2), new THREE.MeshStandardMaterial({ map: mqTex, emissive: '#ffffff', emissiveMap: mqTex, emissiveIntensity: 0.35, roughness: 0.5 }));
+  sign.position.set(0, 1.4, 0.037);
+  scr.add(sign);
+  const bulbs = [];
+  const bulbGeo = new THREE.SphereGeometry(0.018, 8, 6);
+  for (let i = 0; i < 18; i++) {
+    const mat = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffd99a', emissiveIntensity: 2.5 });
+    const b = new THREE.Mesh(bulbGeo, mat);
+    const x = -0.66 + (i / 17) * 1.32;
+    b.position.set(x, i % 2 ? 1.53 : 1.29, 0.045);
+    if (i % 2) b.position.y = 1.53; else b.position.y = 1.29;
+    scr.add(b);
+    bulbs.push(b);
+  }
+  scr.add(box(1.46, 0.02, 0.09, gold, 0, 1.52, 0, 0));
+  scr.add(box(1.46, 0.02, 0.09, gold, 0, 1.27, 0, 0));
+  // Curved rows of benches facing the screen
+  for (let row = 0; row < 3; row++) {
+    const r = 1.05 + row * 0.32;
+    const n = 4 + row;
+    for (let i = 0; i < n; i++) {
+      const a = (i - (n - 1) / 2) * (0.62 / n) * 1.6;
+      const bx = Math.sin(a) * r, bz = -0.62 + Math.cos(a) * r;
+      const bench = new THREE.Group();
+      bench.position.set(bx, 0.06, bz);
+      bench.rotation.y = a;
+      bench.add(box(0.26, 0.09, 0.14, white, 0, 0, 0, 0.012));
+      bench.add(box(0.24, 0.025, 0.12, cushion, 0, 0.09, 0, 0.01));
+      bench.add(box(0.26, 0.12, 0.03, white, 0, 0.09, 0.07, 0.01));
+      g.add(bench);
+    }
+  }
+  // Two lanterns at the front corners
+  for (const sx of [-1, 1]) {
+    g.add(cyl(0.012, 0.012, 0.36, navy, sx * 1.02, 0.06, 0.95, 6));
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), M.lamp);
+    l.position.set(sx * 1.02, 0.45, 0.95);
+    g.add(l);
+  }
+
+  // Screen slides: rating, then each theme. Redrawn at ~12 fps for a soft progress line.
+  const slides = [{ big: `${CLINIC.rating.toFixed(1)}`, small: `${CLINIC.reviewCount} Google reviews`, stars: true }]
+    .concat(REVIEW_THEMES.map((t) => ({ theme: t })));
+  let last = -1;
+  function draw(t) {
+    const per = 4.2, idx = Math.floor(t / per) % slides.length, f = (t % per) / per;
+    const s = slides[idx];
+    const grd = ctx.createLinearGradient(0, 0, 1024, 560);
+    grd.addColorStop(0, '#0f2c44'); grd.addColorStop(1, '#071626');
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, 1024, 560);
+    // soft spotlight
+    const rg = ctx.createRadialGradient(700, 160, 0, 700, 160, 520);
+    rg.addColorStop(0, 'rgba(143,227,242,0.18)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, 1024, 560);
+    const fade = Math.min(1, f * 6, (1 - f) * 6);
+    ctx.globalAlpha = fade;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (s.stars) {
+      ctx.fillStyle = '#f2e6cc'; ctx.font = '300 220px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText(s.big, 512, 230);
+      ctx.fillStyle = '#d9c4a0'; ctx.font = '64px Georgia, serif';
+      ctx.fillText('★★★★★', 512, 378);
+      ctx.fillStyle = 'rgba(234,244,247,0.8)'; ctx.font = '500 34px "Albert Sans Variable", Arial, sans-serif';
+      ctx.fillText(s.small, 512, 450);
+    } else {
+      ctx.fillStyle = '#d9c4a0'; ctx.font = '600 26px "Albert Sans Variable", Arial, sans-serif';
+      ctx.fillText('WHAT PATIENTS MENTION MOST', 512, 150);
+      ctx.fillStyle = '#f2e6cc'; ctx.font = 'italic 400 78px "Cormorant Garamond", Georgia, serif';
+      // wrap to two lines
+      const words = s.theme.split(' '); let line = '', lines = [];
+      for (const w of words) { const tl = line ? line + ' ' + w : w; if (ctx.measureText(tl).width > 860 && line) { lines.push(line); line = w; } else line = tl; }
+      lines.push(line);
+      lines.forEach((ln, i) => ctx.fillText(ln, 512, 290 + (i - (lines.length - 1) / 2) * 92));
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(217,196,160,0.25)'; ctx.fillRect(312, 520, 400, 3);
+    ctx.fillStyle = '#d9c4a0'; ctx.fillRect(312, 520, 400 * f, 3);
+    tex.needsUpdate = true;
+  }
+  draw(0);
+  g.userData.update = (t) => {
+    const frame = Math.floor(t * 12);
+    if (frame !== last) { last = frame; draw(t); }
+    bulbs.forEach((b, i) => { b.material.emissiveIntensity = 1.2 + 1.8 * (0.5 + 0.5 * Math.sin(t * 4 - i * 0.7)); });
+  };
+  return finish(g);
+}
+
+export const BUILDERS = { clinic, studio, pavilion, pier, lighthouse, cinema };
+export const BUILDING_SCALE = { clinic: 0.62, studio: 0.9, pavilion: 0.9, pier: 0.85, lighthouse: 0.95, cinema: 0.8 };

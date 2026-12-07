@@ -12,7 +12,7 @@ const FRONT = new THREE.Vector3(0.15, 0.25, 1).normalize();
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Paths link the places; terrain is flattened and painted along them.
-const PATHS = [['clinic', 'smile'], ['clinic', 'treatments'], ['clinic', 'abroad'], ['clinic', 'contact']];
+const PATHS = [['clinic', 'smile'], ['clinic', 'treatments'], ['clinic', 'abroad'], ['clinic', 'contact'], ['clinic', 'reviews']];
 const byId = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
 function distToArc(d, a, b) {
