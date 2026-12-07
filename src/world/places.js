@@ -11,7 +11,7 @@ export function dirFromLatLon(lat, lon) {
 export const PLACES = [
   {
     id: 'clinic', n: '01', name: 'The clinic', sub: 'About and team',
-    lat: 14, lon: 2, ground: 0.16, flat: 0.17, building: 'clinic', heading: 0,
+    lat: 14, lon: 2, ground: 0.16, flat: 0.21, building: 'clinic', heading: 0,
     title: 'A calm clinic on Jumeira Street.',
     body: [
       'Duval Digital Smile Design Polyclinic sits at 252 Jumeira Street, Jumeira First.',

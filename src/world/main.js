@@ -196,7 +196,7 @@ const clouds = new THREE.Group();
   for (const l of lamps) {
     const s = new THREE.Sprite(glowMat);
     const big = l.geometry.type === 'CylinderGeometry';
-    s.scale.setScalar(big ? 1.6 : 0.32);
+    s.scale.setScalar(big ? 0.75 : 0.22);
     s.castShadow = false;
     l.add(s);
   }
@@ -248,6 +248,8 @@ function cancelFly() { if (fly) { fly = null; controls.enabled = true; } }
 
 function focusPlace(p) {
   controls.autoRotate = false;
+  atHome = false;
+  document.body.classList.remove('at-home');
   const up = p.dir.clone();
   const site = up.clone().multiplyScalar(R + p.ground + 0.35);
   // Three-quarter view from the "south" of the building.
@@ -262,17 +264,57 @@ function focusPlace(p) {
   const panelShift = window.innerWidth > 900 ? 2.1 : 0;
   const mobileDrop = window.innerWidth > 900 ? 0 : 3.2; // aim below the building so it sits above the panel
   const targetEnd = site.clone().add(right.multiplyScalar(panelShift)).add(south.clone().multiplyScalar(mobileDrop));
-  startFly(camEnd, targetEnd, reduced ? 0.01 : 2.4);
+  startFly(camEnd, targetEnd, reduced ? 0.01 : 2.4, up);
   controls.minDistance = 3.5;
   controls.maxDistance = 14;
   openPanel(p);
 }
 
-function startFly(camEnd, targetEnd, dur) {
+/** Home: a low three-quarter view of the real Duval facade, no panel. */
+function focusHome(dur = 2.8) {
+  controls.autoRotate = false;
+  const p = PLACES.find((q) => q.id === 'clinic');
+  const up = p.dir.clone();
+  const site = up.clone().multiplyScalar(R + p.ground + 0.45);
+  const south = new THREE.Vector3(0, -1, 0).projectOnPlane(up).normalize();
+  const fwd0 = south.clone().negate();
+  const side = new THREE.Vector3().crossVectors(up, south).normalize();
+  const phone = window.innerWidth <= 900;
+  const k = phone ? 1.9 : 1;
+  // Slightly off-axis so the projecting central bay and pilasters read in depth.
+  const camEnd = site.clone().add(up.clone().multiplyScalar(2.1 * k)).add(south.clone().multiplyScalar(5.6 * k)).add(side.clone().multiplyScalar(-1.6 * k));
+  // Desktop: building left of the headline. Phone: building below the headline.
+  const target = site.clone().add(phone ? up.clone().multiplyScalar(0.9) : side.clone().multiplyScalar(1.5)).add(fwd0.multiplyScalar(0));
+  startFly(camEnd, target, reduced ? 0.01 : dur, up);
+  controls.minDistance = 3;
+  controls.maxDistance = 12;
+  atHome = true;
+  document.body.classList.add('at-home');
+}
+let atHome = false;
+function exploreIsland() {
+  atHome = false;
+  document.body.classList.remove('at-home');
+  controls.minDistance = 17;
+  controls.maxDistance = homeDist() * 1.4;
+  startFly(camera.position.clone().normalize().multiplyScalar(homeDist()), new THREE.Vector3(), reduced ? 0.01 : 2);
+}
+document.getElementById('exploreBtn')?.addEventListener('click', exploreIsland);
+
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+// Close to the ground the camera's "up" follows the local surface, so the horizon stays level.
+function setOrbitUp(up) {
+  camera.up.copy(up);
+  // OrbitControls caches its up axis at construction (r187: _quat/_quatInverse); keep it in step.
+  controls._quat.setFromUnitVectors(camera.up, WORLD_UP);
+  controls._quatInverse.copy(controls._quat).invert();
+}
+function startFly(camEnd, targetEnd, dur, upEnd = WORLD_UP) {
   fly = {
     t: 0, dur,
     fromPos: camera.position.clone(), toPos: camEnd,
     fromTarget: controls.target.clone(), toTarget: targetEnd,
+    fromUp: camera.up.clone(), toUp: upEnd.clone(),
   };
   controls.enabled = false;
 }
@@ -288,8 +330,9 @@ function stepFly(dt) {
   const dist = THREE.MathUtils.lerp(fly.fromPos.length(), fly.toPos.length(), k) + lift;
   camera.position.copy(dir).multiplyScalar(dist);
   controls.target.lerpVectors(fly.fromTarget, fly.toTarget, k);
+  camera.up.copy(fly.fromUp).lerp(fly.toUp, k).normalize();
   camera.lookAt(controls.target);
-  if (fly.t >= 1) { fly = null; controls.enabled = true; }
+  if (fly.t >= 1) { setOrbitUp(fly.toUp); fly = null; controls.enabled = true; }
 }
 
 function slerpDir(a, b, t) {
@@ -322,6 +365,8 @@ function openPanel(p) {
 }
 function closePanel() {
   active = null;
+  atHome = false;
+  document.body.classList.remove('at-home');
   panel.classList.remove('is-open');
   document.body.classList.remove('has-panel');
   PLACES.forEach((q) => { q.chip.classList.remove('is-active'); q.navBtn.classList.remove('is-active'); });
@@ -389,6 +434,7 @@ let ready = false;
 function done() {
   ready = true;
   document.body.classList.add('is-ready');
+  if (!INTRO && !params.has('place') && !params.has('island')) setTimeout(() => focusHome(2.2), 400);
   if (params.has('place')) {
     const p = PLACES.find((q) => q.id === params.get('place'));
     if (p) focusPlace(p);
@@ -441,6 +487,8 @@ function frame() {
 
   if (!reduced) {
     clouds.children.forEach((c) => c.rotateOnAxis(c.userData.axis, c.userData.speed * dt));
+    // Clouds that drift right in front of a close-up camera are hidden.
+    clouds.children.forEach((h) => { const c = h.children[0]; c.getWorldPosition(tmp); c.visible = tmp.distanceTo(camera.position) > 9; });
     updateBoats(routes, t);
     flags.forEach((f) => { f.rotation.y = Math.sin(t * 3 + f.id) * 0.25; });
     spinners.forEach((o) => { o.rotation.y = t * 0.35; });
@@ -456,7 +504,7 @@ function frame() {
     const x = (tmp.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-tmp.y * 0.5 + 0.5) * window.innerHeight;
     p.chip.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    const vis = facing > 0.25 && ready && opened && (!active || active === p) && y > 76;
+    const vis = facing > 0.25 && ready && opened && (!active || active === p) && (!atHome || p.id === 'clinic') && y > 76;
     p.chip.classList.toggle('is-hidden', !vis);
   }
 
@@ -486,6 +534,9 @@ const api = {
     camera.position.setLength(homeDist());
     controls.enabled = true;
     document.documentElement.classList.add('is-open');
+    // After a moment on the whole island, glide down to the real facade.
+    setTimeout(() => { if (!active && !fly) focusHome(); }, 700);
   },
+  focusHome,
 };
 window.duvalWorld = api;

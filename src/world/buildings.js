@@ -48,27 +48,145 @@ function finish(g) {
   return g;
 }
 
-/** 01: the Duval clinic, a two-storey modern villa with a gold-lettered sign. */
+// Duval logo strokes (traced from the facade sign), viewBox -2 0 98 38.
+const LOGO_PATHS = [
+  'M 16.3 28 a 7.7 7.7 0 1 1 0 -0.01', 'M16.7 2 V36', 'M24.3 19.5 V28 a7.7 7.7 0 0 0 15.4 0 V19.5 M39.7 28 V36',
+  'M45.5 19.5 L53.5 36 L61.5 19.5', 'M67 36 L75 19.5 L83 36', 'M89.7 2 V36',
+];
+function logoAlpha() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 400;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 400);
+  g.setTransform(10, 0, 0, 10, 30, 10);
+  g.strokeStyle = '#fff'; g.lineWidth = 2.6; g.lineCap = 'butt'; g.lineJoin = 'miter';
+  for (const d of LOGO_PATHS) g.stroke(new Path2D(d));
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
+  return t;
+}
+function stripes(vertical, n = 9) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f7f4ee'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < n; i++) {
+    const p = (i + 0.5) * (128 / n);
+    const grd = vertical ? g.createLinearGradient(p - 5, 0, p + 5, 0) : g.createLinearGradient(0, p - 4, 0, p + 4);
+    grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(0.5, 'rgba(60,50,40,0.22)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    if (vertical) g.fillRect(p - 5, 0, 10, 128); else g.fillRect(0, p - 4, 128, 8);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/**
+ * 01: the Duval clinic, modelled from the DSLR photos of 252 Jumeira Street (dslr/ext-01, ext-05):
+ * a white two-storey classical facade; a projecting central bay with fluted pilasters, a cornice and the
+ * gold "duval" letters over a tall window and glass doors with gold "d" handles up three steps; two framed
+ * side bays (keystone, panel, upper window, spandrel, ground window); a low front wall of capped piers with
+ * glass between, a bronze "duval" sign on the pier beside the gate, and the white astronaut at the door.
+ * Built facing +Z, origin at ground level, about 3 units wide.
+ */
 function clinic() {
   const g = new THREE.Group();
-  g.add(box(2.2, 0.08, 1.7, M.stone, 0, 0, 0.1, 0.02));
-  // Ground floor
-  g.add(box(1.8, 0.55, 1.2, M.plaster, 0, 0.08, 0));
-  g.add(box(1.2, 0.36, 0.02, M.glass, -0.15, 0.16, 0.6, 0));
-  g.add(box(0.26, 0.42, 0.02, M.glass, 0.58, 0.08, 0.6, 0)); // door
-  // Upper floor, set back, with long window
-  g.add(box(1.5, 0.48, 1.0, M.plaster, 0.1, 0.63, -0.08));
-  g.add(box(1.25, 0.2, 0.02, M.glass, 0.1, 0.79, 0.42, 0));
-  // Roof slab and terrace rail
-  g.add(box(1.7, 0.06, 1.15, M.plasterWarm, 0.1, 1.11, -0.08));
-  g.add(box(1.8, 0.05, 0.03, M.gold, 0, 0.63, 0.6, 0));
-  // Sign
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.155), new THREE.MeshStandardMaterial({ map: signTexture('duval'), roughness: 0.4 }));
-  sign.position.set(-0.2, 0.71, 0.615);
+  const white = new THREE.MeshStandardMaterial({ color: '#fbfaf6', roughness: 0.78 });
+  const whiteShade = new THREE.MeshStandardMaterial({ color: '#ebe6dc', roughness: 0.88 });
+  const glass = new THREE.MeshStandardMaterial({ color: '#2b3f4c', roughness: 0.08, metalness: 0.35, emissive: '#0d1a24', emissiveIntensity: 0.4 });
+  const fence = new THREE.MeshStandardMaterial({ color: '#cfe3e6', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.28 });
+  const paving = new THREE.MeshStandardMaterial({ color: '#c9b9a3', roughness: 0.95 });
+  const pavingDark = new THREE.MeshStandardMaterial({ color: '#a8977f', roughness: 0.95 });
+  const gold = new THREE.MeshStandardMaterial({ color: '#c9a46a', roughness: 0.3, metalness: 0.85 });
+  const fluteV = new THREE.MeshStandardMaterial({ map: stripes(true, 8), roughness: 0.8 });
+  const fluteH = new THREE.MeshStandardMaterial({ map: stripes(false, 6), roughness: 0.8 });
+  const alpha = logoAlpha();
+  const logoGold = new THREE.MeshStandardMaterial({ color: '#c9a46a', metalness: 0.85, roughness: 0.3, alphaMap: alpha, alphaTest: 0.5 });
+  const logoBronze = new THREE.MeshStandardMaterial({ color: '#3d3026', metalness: 0.6, roughness: 0.45, alphaMap: alpha, alphaTest: 0.5 });
+  const B = (w, h, d, m, x, y, z) => g.add(box(w, h, d, m, x, y, z, 0));
+  const F = 0.7; // facade plane
+
+  // Forecourt paving and plinth
+  B(3.3, 0.04, 1.2, paving, 0, -0.03, F + 0.55);
+  for (let i = -3; i <= 3; i++) B(0.03, 0.041, 1.2, pavingDark, i * 0.45, -0.03, F + 0.55);
+  B(2.3, 0.06, 1.5, whiteShade, 0, 0, 0);
+
+  // Main block with flat roof and a slight parapet
+  B(2.2, 1.55, 1.4, white, 0, 0.06, 0);
+  B(2.24, 0.04, 1.44, whiteShade, 0, 1.6, 0);
+
+  // Side bays: raised frames with panels, windows and a small keystone
+  for (const sx of [-1, 1]) {
+    const cx = sx * 0.69, z = F + 0.03;
+    B(0.47, 1.53, 0.06, white, cx, 0.06, F);                // frame body
+    B(0.07, 0.07, 0.04, whiteShade, cx, 1.55, z + 0.02);       // keystone
+    // Top recessed panel with molding
+    B(0.4, 0.34, 0.012, whiteShade, cx, 1.17, z + 0.005);
+    B(0.34, 0.28, 0.012, white, cx, 1.2, z + 0.012);
+    // Upper window
+    B(0.38, 0.35, 0.02, glass, cx, 0.78, z + 0.006);
+    B(0.42, 0.025, 0.04, whiteShade, cx, 0.765, z + 0.01);
+    // Spandrel panel
+    B(0.38, 0.14, 0.018, whiteShade, cx, 0.615, z + 0.01);
+    B(0.32, 0.09, 0.012, white, cx, 0.64, z + 0.02);
+    // Ground window
+    B(0.38, 0.37, 0.02, glass, cx, 0.225, z + 0.006);
+  }
+
+  // Central bay: projects forward and rises above the roof line
+  const cz = F + 0.08;
+  B(0.8, 1.6, 0.16, white, 0, 0.06, F + 0.02);
+  // Fluted pilasters with capitals
+  for (const sx of [-1, 1]) {
+    const px = sx * 0.29;
+    g.add(box(0.19, 1.32, 0.08, fluteV, px, 0.06, cz + 0.02, 0));
+    g.add(box(0.21, 0.15, 0.09, fluteH, px, 1.38, cz + 0.02, 0));
+  }
+  // Cornice
+  B(0.98, 0.05, 0.3, whiteShade, 0, 1.53, cz);
+  B(1.02, 0.07, 0.34, white, 0, 1.58, cz);
+  B(0.96, 0.025, 0.28, whiteShade, 0, 1.65, cz);
+  // Logo panel with the gold letters
+  B(0.38, 0.36, 0.02, white, 0, 1.15, cz + 0.005);
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.132), logoGold);
+  logo.position.set(0, 1.33, cz + 0.068); // letters stand proud of the panel, like the real sign
+  logo.castShadow = true;
+  g.add(logo);
+  // Tall upper window, band, glass doors with gold handles
+  B(0.38, 0.34, 0.02, glass, 0, 0.78, cz - 0.004);
+  B(0.4, 0.16, 0.03, whiteShade, 0, 0.615, cz);
+  B(0.42, 0.48, 0.02, glass, 0, 0.135, cz - 0.004);
+  B(0.012, 0.48, 0.03, whiteShade, 0, 0.135, cz + 0.005); // door split
+  for (const sx of [-1, 1]) {
+    g.add(cyl(0.006, 0.006, 0.24, gold, sx * 0.035, 0.26, cz + 0.035, 8));
+    g.add(cyl(0.006, 0.006, 0.06, gold, sx * 0.055, 0.42, cz + 0.035, 8)); // little crossbar of the "d"
+  }
+  // Three steps
+  for (let i = 0; i < 3; i++) B(0.56 + i * 0.04, 0.045, 0.1, white, 0, i * 0.045, cz + 0.08 + (2 - i) * 0.1);
+
+  // Front wall: capped piers with glass panes between
+  const pz = F + 0.62;
+  const pier = (x, w) => {
+    B(w, 0.44, 0.24, white, x, 0, pz);
+    B(w + 0.05, 0.035, 0.29, whiteShade, x, 0.44, pz);
+    B(w + 0.02, 0.02, 0.26, white, x, 0.475, pz);
+    B(w - 0.08, 0.32, 0.01, whiteShade, x, 0.06, pz + 0.12); // inset panel
+  };
+  pier(-0.52, 0.42); pier(0.52, 0.42); pier(-1.28, 0.32); pier(1.28, 0.32);
+  for (const sx of [-1, 1]) B(0.42, 0.36, 0.015, fence, sx * 0.9, 0.04, pz);
+  // Bronze sign on the right pier, utility box on the left one
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.12), logoBronze);
+  sign.position.set(0.52, 0.27, pz + 0.131);
   g.add(sign);
-  // Planters
-  g.add(box(0.18, 0.1, 0.18, M.stone, -0.85, 0.08, 0.72));
-  g.add(box(0.18, 0.1, 0.18, M.stone, 0.85, 0.08, 0.72));
+  B(0.13, 0.17, 0.02, new THREE.MeshStandardMaterial({ color: '#9b9d9c', roughness: 0.6 }), -0.52, 0.1, pz + 0.125);
+
+  // The white astronaut beside the door
+  const astro = new THREE.Group();
+  const suit = new THREE.MeshStandardMaterial({ color: '#f2f2f0', roughness: 0.55 });
+  astro.add(cyl(0.035, 0.03, 0.08, suit, 0, 0.03, 0, 12));
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), suit); helmet.position.y = 0.15; astro.add(helmet);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12, 0, Math.PI), new THREE.MeshStandardMaterial({ color: '#1d2a33', roughness: 0.1, metalness: 0.4 }));
+  visor.position.set(0, 0.152, 0.016); astro.add(visor);
+  astro.position.set(-0.13, 0.135, cz + 0.16);
+  g.add(astro);
+
   return finish(g);
 }
 
@@ -162,4 +280,4 @@ function lighthouse() {
 }
 
 export const BUILDERS = { clinic, studio, pavilion, pier, lighthouse };
-export const BUILDING_SCALE = { clinic: 0.95, studio: 0.9, pavilion: 0.9, pier: 0.85, lighthouse: 0.95 };
+export const BUILDING_SCALE = { clinic: 0.62, studio: 0.9, pavilion: 0.9, pier: 0.85, lighthouse: 0.95 };
