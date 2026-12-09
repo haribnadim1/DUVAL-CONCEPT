@@ -11,14 +11,21 @@
   <canvas id="world" aria-label="A small 3D island with the Duval clinic. Use the menu to visit each place."></canvas>
 
   <header class="w-nav">
-    <a class="w-brand" href="./" aria-label="Duval Clinic">
+    <a class="w-brand" href="/" aria-label="Duval Clinic">
       <svg viewBox="-2 0 98 38" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6">
         <circle cx="9" cy="28" r="7.7" /><path d="M16.7 2 V36" /><path d="M24.3 19.5 V28 a7.7 7.7 0 0 0 15.4 0 V19.5 M39.7 28 V36" />
         <path d="M45.5 19.5 L53.5 36 L61.5 19.5" /><path d="M67 36 L75 19.5 L83 36" /><path d="M89.7 2 V36" />
       </svg>
     </a>
+    <div class="w-back is-home" id="backWrap">
+      <button class="w-back__btn" id="backBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="navMenu">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path class="w-back__chev" d="M10 3 L5 8 L10 13" /><path class="w-back__grid" d="M3 4 H13 M3 8 H13 M3 12 H13" /></svg>
+        <span id="backLabel">Places</span>
+      </button>
+      <div class="w-menu" id="navMenu" role="menu" aria-label="All places"></div>
+    </div>
     <nav class="w-places" id="placeNav" aria-label="Places on the island"></nav>
-    <a class="btn btn--dark" data-wa href="#">Book on WhatsApp</a>
+    <a class="btn btn--dark" data-wa href="#" aria-label="Book on WhatsApp">Book<span class="w-long"> on WhatsApp</span></a>
   </header>
 
   <div class="labels" id="labels"></div>

@@ -8,6 +8,7 @@ import '@fontsource-variable/albert-sans/index.css';
 import './intro.css';
 import { createCurtain } from './curtain.js';
 import { entered } from './loader.js';
+import { idFromPath } from './routes.js';
 
 // The island loads in the background while the loading screen draws.
 import('./world/main.js');
@@ -72,7 +73,13 @@ function openAll() { auto = { from: target, t: 0 }; }
 // --- The curtain becomes usable once everything has loaded and the visitor pressed Enter ---
 entered.then(() => setTimeout(markReady, 500));
 if (freeze !== null) { document.getElementById('ld').hidden = true; const w = () => (window.duvalWorld?.ready ? markReady() : setTimeout(w, 100)); w(); }
-function markReady() { ready = true; root.classList.add('intro-ready'); if (freeze !== null) target = freeze; }
+function markReady() {
+  ready = true;
+  root.classList.add('intro-ready');
+  if (freeze !== null) target = freeze;
+  // Someone opened a shared link (/ceramic-veneers/ ...): play the curtain for them and take them there.
+  else if (idFromPath()) setTimeout(openAll, 350);
+}
 
 const t0 = performance.now();
 function frame(now) {

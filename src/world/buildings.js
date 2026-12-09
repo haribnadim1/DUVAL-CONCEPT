@@ -4,7 +4,7 @@ import { REVIEW_THEMES } from './places.js';
 import { CLINIC } from '../config.js';
 
 // Buildings are modelled in code so they belong to Duval: white plaster, navy glass, gold details.
-const M = {
+export const M = {
   plaster: new THREE.MeshStandardMaterial({ color: '#f5f1e8', roughness: 0.85 }),
   plasterWarm: new THREE.MeshStandardMaterial({ color: '#ece3d2', roughness: 0.9 }),
   stone: new THREE.MeshStandardMaterial({ color: '#d9ccb2', roughness: 0.95 }),
@@ -19,12 +19,12 @@ const M = {
   canvas: new THREE.MeshStandardMaterial({ color: '#fbfaf5', roughness: 0.8, side: THREE.DoubleSide }),
 };
 
-function box(w, h, d, mat, x = 0, y = 0, z = 0, r = 0.02) {
+export function box(w, h, d, mat, x = 0, y = 0, z = 0, r = 0.02) {
   const m = new THREE.Mesh(r > 0 ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y + h / 2, z);
   return m;
 }
-function cyl(rt, rb, h, mat, x = 0, y = 0, z = 0, seg = 24) {
+export function cyl(rt, rb, h, mat, x = 0, y = 0, z = 0, seg = 24) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
   m.position.set(x, y + h / 2, z);
   return m;
@@ -45,7 +45,7 @@ function signTexture(text) {
   return t;
 }
 
-function finish(g) {
+export function finish(g) {
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
@@ -312,6 +312,7 @@ function cinema() {
   const screenMat = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 1.15, roughness: 0.6 });
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.875), screenMat);
   screen.position.set(0, 0.79, 0.027);
+  screen.userData.keep = true;
   scr.add(screen);
   // Marquee with bulbs and gold letters
   const mq = document.createElement('canvas'); mq.width = 1024; mq.height = 160;
@@ -330,6 +331,7 @@ function cinema() {
   for (let i = 0; i < 18; i++) {
     const mat = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffd99a', emissiveIntensity: 2.5 });
     const b = new THREE.Mesh(bulbGeo, mat);
+    b.userData.keep = true; // animated
     const x = -0.66 + (i / 17) * 1.32;
     b.position.set(x, i % 2 ? 1.53 : 1.29, 0.045);
     if (i % 2) b.position.y = 1.53; else b.position.y = 1.29;
@@ -367,6 +369,7 @@ function cinema() {
     .concat(REVIEW_THEMES.map((t) => ({ theme: t })));
   let last = -1;
   function draw(t) {
+    t = Math.max(0, t);
     const per = 4.2, idx = Math.floor(t / per) % slides.length, f = (t % per) / per;
     const s = slides[idx];
     const grd = ctx.createLinearGradient(0, 0, 1024, 560);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ROUTES } from '../routes.js';
 
 // Directions on the planet from latitude/longitude in degrees. +Z faces the camera at start.
 export function dirFromLatLon(lat, lon) {
@@ -31,8 +32,8 @@ export const PLACES = [
   {
     id: 'treatments', n: '03', name: 'Treatment pavilion', sub: 'Treatments',
     lat: -12, lon: -38, ground: 0.18, flat: 0.16, building: 'pavilion', heading: -0.4,
-    title: 'Six treatments, one careful team.',
-    list: ['Veneers and smile makeovers', 'Digital smile design', 'Dental implants', 'Gum treatment', 'Check-ups and cleaning', 'Crowns and restorations'],
+    title: 'Nine treatments, one careful team.',
+    hub: true,
   },
   {
     id: 'abroad', n: '04', name: 'Arrivals pier', sub: 'Visiting from abroad',
@@ -55,7 +56,28 @@ export const PLACES = [
     title: 'What patients say about Duval.',
     reviews: true,
   },
+
+  // The clinic's own list of services (sent by the clinic, December 2026). Each has its own house.
+  // Descriptions are general, plain-language explanations; the clinic should confirm them before launch.
+  ...[
+    ['consultation', 'The conversation house', 'Consultation', -2, 16, 0.26],
+    ['xray', 'The X-ray lab', 'X-ray', -18, 12, 0.2],
+    ['veneers', 'The porcelain atelier', 'Ceramic veneers', 54, -12, 0.24],
+    ['rootcanal', 'The root house', 'Root canal treatment', -40, -36, 0.2],
+    ['fillings', 'The repair workshop', 'Fillings', 4, -46, 0.26],
+    ['cleaning', 'The fountain house', 'Soft and deep cleaning', -26, -26, 0.22],
+    ['whitening', 'The white villa', 'Whitening', 42, 0, 0.16],
+    ['implants', 'The spiral tower', 'Implants', -28, -48, 0.3],
+    ['crowns', 'The crown pavilion', 'Crowns', 26, 20, 0.2],
+  ].map(([id, name, sub, lat, lon, ground], i) => ({
+    id, name, sub, lat, lon, ground, flat: 0.1, building: id, heading: 0,
+    service: true, n: String(i + 1).padStart(2, '0'), parent: 'treatments',
+    title: ROUTES[id].title, body: [ROUTES[id].description],
+  })),
 ];
+
+export const MAIN_PLACES = PLACES.filter((p) => !p.service);
+export const SERVICES = PLACES.filter((p) => p.service);
 
 // What reviews mention most (themes, not quotes). Source: Google reviews, November 2026.
 export const REVIEW_THEMES = [

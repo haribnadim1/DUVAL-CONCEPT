@@ -187,22 +187,22 @@ export function makeBoatRoutes(templates, rand = mulberry32(9)) {
   return routes;
 }
 
+const _bd = new THREE.Vector3(), _bp = new THREE.Vector3(), _bf = new THREE.Vector3(), _bo = new THREE.Vector3(), _bm = new THREE.Matrix4();
+function onRoute(r, a, out) {
+  return out.copy(r.c).multiplyScalar(Math.cos(r.radius))
+    .addScaledVector(r.t1, Math.sin(r.radius) * Math.cos(a))
+    .addScaledVector(r.t2, Math.sin(r.radius) * Math.sin(a)).normalize();
+}
 export function updateBoats(routes, time) {
-  const up = new THREE.Vector3();
-  const prev = new THREE.Vector3();
   for (const r of routes) {
-    const at = (a) => r.c.clone().multiplyScalar(Math.cos(r.radius))
-      .add(r.t1.clone().multiplyScalar(Math.sin(r.radius) * Math.cos(a)))
-      .add(r.t2.clone().multiplyScalar(Math.sin(r.radius) * Math.sin(a))).normalize();
     const a = r.phase + time * r.speed;
-    const d = at(a);
-    prev.copy(at(a - 0.01 * Math.sign(r.speed)));
-    up.copy(d);
+    onRoute(r, a, _bd);
+    onRoute(r, a - 0.01 * Math.sign(r.speed), _bp);
     const bob = Math.sin(time * 2 + r.phase) * 0.01;
-    r.obj.position.copy(d).multiplyScalar(R + 0.01 + bob);
-    const fwd = d.clone().sub(prev).normalize();
-    const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd.clone().negate(), up);
-    r.obj.quaternion.setFromRotationMatrix(m);
+    r.obj.position.copy(_bd).multiplyScalar(R + 0.01 + bob);
+    _bf.copy(_bd).sub(_bp).normalize().negate();
+    _bm.lookAt(_bo.set(0, 0, 0), _bf, _bd);
+    r.obj.quaternion.setFromRotationMatrix(_bm);
     r.obj.rotateZ(Math.sin(time * 1.6 + r.phase) * 0.05);
   }
 }

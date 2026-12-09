@@ -9,10 +9,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import { CLINIC, waLink, telLink } from '../config.js';
 import { R, buildTerrain, buildWater, elevation, placeOnSurface } from './planet.js';
-import { PLACES, REVIEW_THEMES } from './places.js';
+import { PLACES, MAIN_PLACES, SERVICES, REVIEW_THEMES } from './places.js';
 import { buildProps, buildBoats, makeBoatRoutes, updateBoats } from './props.js';
 import { BUILDERS, BUILDING_SCALE } from './buildings.js';
+import { HOUSES, HOUSE_SCALE } from './houses.js';
+import { bake } from './bake.js';
 import { LOAD } from '../loading.js';
+import { idFromPath, pathFor, titleFor } from '../routes.js';
 
 LOAD.code.done();
 document.fonts.ready.then(() => LOAD.fonts.done());
@@ -113,8 +116,8 @@ function seawardHeading(dir) {
 // Buildings
 const clickables = [];
 for (const p of PLACES) {
-  const b = BUILDERS[p.building]();
-  b.scale.setScalar(BUILDING_SCALE[p.building]);
+  const b = bake((BUILDERS[p.building] ?? HOUSES[p.building])());
+  b.scale.setScalar(BUILDING_SCALE[p.building] ?? HOUSE_SCALE[p.building]);
   const g = new THREE.Group();
   g.add(b);
   if (p.building === 'pier') p.heading = seawardHeading(p.dir);
@@ -169,6 +172,7 @@ const clouds = new THREE.Group();
 }
 
 // Drifting sparkles above the island (pollen / sea spray).
+let sparkles;
 {
   const n = 260;
   const pos = new Float32Array(n * 3);
@@ -180,9 +184,8 @@ const clouds = new THREE.Group();
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const m = new THREE.PointsMaterial({ color: '#fff6e0', size: 0.05, transparent: true, opacity: 0.7, depthWrite: false });
-  const pts = new THREE.Points(g, m);
-  pts.name = 'sparkles';
-  world.add(pts);
+  sparkles = new THREE.Points(g, m);
+  world.add(sparkles);
 }
 
 // ---------- Post ----------
@@ -224,19 +227,21 @@ controls.addEventListener('start', () => { controls.autoRotate = false; cancelFl
 const labelsEl = $('#labels');
 for (const p of PLACES) {
   const b = document.createElement('button');
-  b.className = 'chip';
+  b.className = p.service ? 'chip chip--svc' : 'chip';
   b.type = 'button';
-  b.innerHTML = `<span class="chip__dot"></span><span class="chip__n">${p.n}</span><span class="chip__name">${p.name}</span><span class="chip__sub">${p.sub}</span>`;
-  b.addEventListener('click', () => focusPlace(p));
+  b.innerHTML = p.service
+    ? `<span class="chip__dot"></span><span class="chip__name">${p.sub}</span>`
+    : `<span class="chip__dot"></span><span class="chip__n">${p.n}</span><span class="chip__name">${p.name}</span><span class="chip__sub">${p.sub}</span>`;
+  b.addEventListener('click', () => go(p.id));
   labelsEl.appendChild(b);
   p.chip = b;
 }
 const navEl = $('#placeNav');
-for (const p of PLACES) {
+for (const p of MAIN_PLACES) {
   const a = document.createElement('button');
   a.type = 'button';
   a.innerHTML = `<span>${p.n}</span> ${p.sub}`;
-  a.addEventListener('click', () => focusPlace(p));
+  a.addEventListener('click', () => go(p.id));
   navEl.appendChild(a);
   p.navBtn = a;
 }
@@ -258,7 +263,7 @@ function focusPlace(p) {
   const south = new THREE.Vector3(0, -1, 0).projectOnPlane(up);
   if (south.lengthSq() < 1e-4) south.set(0, 0, 1).projectOnPlane(up);
   south.normalize();
-  const far = window.innerWidth > 900 ? 1 : 1.7; // phones: narrower view, step back
+  const far = (window.innerWidth > 900 ? 1 : 1.7) * (p.service ? 0.8 : 1); // phones step back; the small houses get a closer look
   const camEnd = site.clone().add(up.clone().multiplyScalar(5.6 * far)).add(south.clone().multiplyScalar(6.6 * far));
   // Shift the look-at point to the right so the building sits left of the panel (desktop only).
   const fwd = site.clone().sub(camEnd).normalize();
@@ -266,7 +271,9 @@ function focusPlace(p) {
   const panelShift = window.innerWidth > 900 ? 2.1 : 0;
   const mobileDrop = window.innerWidth > 900 ? 0 : 3.2; // aim below the building so it sits above the panel
   const targetEnd = site.clone().add(right.multiplyScalar(panelShift)).add(south.clone().multiplyScalar(mobileDrop));
-  startFly(camEnd, targetEnd, reduced ? 0.01 : 2.4, up);
+  // Short hops (house to house) are quicker than flights across the island.
+  const span = camera.position.angleTo(camEnd);
+  startFly(camEnd, targetEnd, reduced ? 0.01 : THREE.MathUtils.clamp(1.35 + span * 1.1, 1.35, 2.5), up);
   controls.minDistance = 3.5;
   controls.maxDistance = 14;
   openPanel(p);
@@ -274,6 +281,7 @@ function focusPlace(p) {
 
 /** Home: a low three-quarter view of the real Duval facade, no panel. */
 function focusHome(dur = 2.8) {
+  hidePanel();
   controls.autoRotate = false;
   const p = PLACES.find((q) => q.id === 'clinic');
   const up = p.dir.clone();
@@ -294,14 +302,7 @@ function focusHome(dur = 2.8) {
   document.body.classList.add('at-home');
 }
 let atHome = false;
-function exploreIsland() {
-  atHome = false;
-  document.body.classList.remove('at-home');
-  controls.minDistance = 17;
-  controls.maxDistance = homeDist() * 1.4;
-  startFly(camera.position.clone().normalize().multiplyScalar(homeDist()), new THREE.Vector3(), reduced ? 0.01 : 2);
-}
-document.getElementById('exploreBtn')?.addEventListener('click', exploreIsland);
+document.getElementById('exploreBtn')?.addEventListener('click', () => go('island'));
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 // Close to the ground the camera's "up" follows the local surface, so the horizon stays level.
@@ -326,32 +327,41 @@ function stepFly(dt) {
   fly.t = Math.min(1, fly.t + dt / fly.dur);
   const k = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2;
   // Travel around the planet (never through it): slerp direction, lerp radius, lift in the middle.
-  const a = fly.fromPos.clone().normalize(), b = fly.toPos.clone().normalize();
-  const dir = slerpDir(a, b, k);
+  const a = _fa.copy(fly.fromPos).normalize(), b = _fb.copy(fly.toPos).normalize();
+  slerpDir(a, b, k, camera.position);
   const lift = Math.sin(Math.PI * k) * Math.min(12, a.angleTo(b) * 8);
   const dist = THREE.MathUtils.lerp(fly.fromPos.length(), fly.toPos.length(), k) + lift;
-  camera.position.copy(dir).multiplyScalar(dist);
+  camera.position.multiplyScalar(dist);
   controls.target.lerpVectors(fly.fromTarget, fly.toTarget, k);
   camera.up.copy(fly.fromUp).lerp(fly.toUp, k).normalize();
   camera.lookAt(controls.target);
   if (fly.t >= 1) { setOrbitUp(fly.toUp); fly = null; controls.enabled = true; }
 }
 
-function slerpDir(a, b, t) {
+const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3();
+function slerpDir(a, b, t, out) {
   const ang = a.angleTo(b);
-  if (ang < 1e-4) return b.clone();
+  if (ang < 1e-4) return out.copy(b);
   const s = Math.sin(ang);
-  return a.clone().multiplyScalar(Math.sin((1 - t) * ang) / s).add(b.clone().multiplyScalar(Math.sin(t * ang) / s)).normalize();
+  return out.copy(a).multiplyScalar(Math.sin((1 - t) * ang) / s).add(_fc.copy(b).multiplyScalar(Math.sin(t * ang) / s)).normalize();
 }
 
 // ---------- Panel ----------
 const panel = $('#panel');
+const byId = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 function openPanel(p) {
   active = p;
-  PLACES.forEach((q) => { q.chip.classList.toggle('is-active', q === p); q.navBtn.classList.toggle('is-active', q === p); });
-  let html = `<p class="panel__eyebrow">${p.n} &mdash; ${p.sub}</p><h2>${p.title}</h2>`;
+  PLACES.forEach((q) => { q.chip.classList.toggle('is-active', q === p); q.navBtn?.classList.toggle('is-active', q === p || (p.parent === q.id)); });
+  const eyebrow = p.service ? `Treatment ${p.n} of ${String(SERVICES.length).padStart(2, '0')}` : `${p.n} &middot; ${p.sub}`;
+  let html = `<p class="panel__eyebrow">${eyebrow}</p><h2>${p.title}</h2>`;
   if (p.body) html += p.body.map((t) => `<p>${t}</p>`).join('');
-  if (p.list) html += `<ol class="panel__list">${p.list.map((t) => `<li>${t}</li>`).join('')}</ol>`;
+  if (p.hub) {
+    html += `<p>Choose a treatment to visit its house on the island.</p><ol class="panel__list panel__list--go">${SERVICES.map((s) => `<li><button type="button" data-go="${s.id}">${s.sub}<i aria-hidden="true">&rarr;</i></button></li>`).join('')}</ol>`;
+  }
+  if (p.service) {
+    const i = SERVICES.indexOf(p), next = SERVICES[(i + 1) % SERVICES.length];
+    html += `<div class="panel__steps"><button type="button" class="link" data-go="treatments">All treatments</button><button type="button" class="link" data-go="${next.id}">Next: ${next.sub} &rarr;</button></div>`;
+  }
   if (p.reviews) {
     const stars = '&#9733;&#9733;&#9733;&#9733;&#9733;';
     html += `<div class="rv-score"><b>${CLINIC.rating.toFixed(1)}</b><span class="rv-stars" aria-hidden="true">${stars}</span><span>${CLINIC.reviewCount} Google reviews</span></div>
@@ -369,24 +379,146 @@ function openPanel(p) {
       <dt>Hours</dt><dd>${CLINIC.hours}</dd>
     </dl>`;
   }
-  html += `<div class="panel__actions"><a class="btn btn--gold" href="${waLink()}" target="_blank" rel="noopener">Book on WhatsApp</a><a class="link" href="${telLink()}">or call ${CLINIC.phoneDisplay}</a></div>`;
-  $('#panelBody').innerHTML = html;
+  const wa = p.service ? waLink(`Hello Duval Clinic, I'd like to ask about ${p.sub.toLowerCase()}.`) : waLink();
+  html += `<div class="panel__actions"><a class="btn btn--gold" href="${wa}" target="_blank" rel="noopener">Book on WhatsApp</a><a class="link" href="${telLink()}">or call ${CLINIC.phoneDisplay}</a></div>`;
+  const body = $('#panelBody');
+  body.innerHTML = html;
+  panel.scrollTop = 0;
   panel.classList.add('is-open');
   document.body.classList.add('has-panel');
 }
-function closePanel() {
+$('#panelBody').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+/** Panel away, no camera move. */
+function hidePanel() {
   active = null;
-  atHome = false;
-  document.body.classList.remove('at-home');
   panel.classList.remove('is-open');
   document.body.classList.remove('has-panel');
-  PLACES.forEach((q) => { q.chip.classList.remove('is-active'); q.navBtn.classList.remove('is-active'); });
+  PLACES.forEach((q) => { q.chip.classList.remove('is-active'); q.navBtn?.classList.remove('is-active'); });
+}
+/** The whole island from above. */
+function closePanel() {
+  hidePanel();
+  atHome = false;
+  document.body.classList.remove('at-home');
   controls.minDistance = 17;
   controls.maxDistance = homeDist() * 1.4;
-  startFly(camera.position.clone().normalize().multiplyScalar(homeDist()), new THREE.Vector3(), reduced ? 0.01 : 1.8);
+  const end = camera.position.clone().normalize().multiplyScalar(homeDist());
+  startFly(end, new THREE.Vector3(), reduced ? 0.01 : 1.8);
 }
-$('#panelClose').addEventListener('click', closePanel);
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) closePanel(); });
+$('#panelClose').addEventListener('click', () => go('island'));
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menuOpen && view !== 'home' && view !== 'island') go('island'); });
+
+// ---------- Views, addresses and the back button ----------
+// A view is 'home' (the facade), 'island' (overview) or a place id. On the main site (index.html)
+// every place has its own address (/ceramic-veneers/ ...) and the browser's back button works too.
+const ROUTED = INTRO;
+let view = null;
+let stack = [];     // views in this tab's history, index = history depth
+let depth = 0;
+const initialView = (ROUTED ? idFromPath() : params.get('place')) ?? 'home';
+if (ROUTED) history.replaceState({ v: initialView, depth: 0 }, '', pathFor(byId[initialView] ? initialView : null) + location.search);
+const viewName = (v) => (v === 'home' ? 'Home' : v === 'island' ? 'Island' : byId[v]?.sub ?? 'Back');
+const parentOf = (v) => (v === 'home' ? null : v === 'island' ? 'home' : byId[v]?.parent ?? 'island');
+
+function apply(v) {
+  if (v === 'home') focusHome();
+  else if (v === 'island') closePanel();
+  else if (byId[v]) focusPlace(byId[v]);
+}
+/** Go to a view (pushes a history entry on the main site). */
+function go(v, { replace = false } = {}) {
+  if (!v || (v === view && !replace)) { closeMenu(); return; }
+  view = v;
+  apply(v);
+  if (ROUTED) {
+    const url = pathFor(byId[v] ? v : null);
+    if (replace) { stack[depth] = v; history.replaceState({ v, depth }, '', url + (depth === 0 ? location.search : '')); }
+    else { stack = stack.slice(0, depth + 1); depth++; stack[depth] = v; history.pushState({ v, depth }, '', url); }
+    document.title = titleFor(byId[v] ? v : null);
+  }
+  closeMenu();
+  updateBack();
+}
+window.addEventListener('popstate', (e) => {
+  const v = e.state?.v ?? idFromPath() ?? 'home';
+  depth = e.state?.depth ?? 0;
+  stack[depth] = v;
+  view = v;
+  apply(v);
+  document.title = titleFor(byId[v] ? v : null);
+  closeMenu();
+  updateBack();
+});
+function backTarget() {
+  if (ROUTED && depth > 0) return stack[depth - 1] ?? null;
+  return parentOf(view);
+}
+function goBack() {
+  if (ROUTED && depth > 0) history.back();
+  else { const p = parentOf(view); if (p) go(p); }
+}
+
+const backWrap = $('#backWrap');
+const backBtn = $('#backBtn');
+const backLabel = $('#backLabel');
+const menu = $('#navMenu');
+let menuOpen = false;
+{
+  const item = (v, label, n = '') => `<button type="button" role="menuitem" data-v="${v}"><span>${n}</span>${label}</button>`;
+  menu.innerHTML = `<p class="w-menu__h">Go to</p>${item('home', 'Home', '&#8962;')}${item('island', 'Whole island', '&#9675;')}
+    <p class="w-menu__h">Places</p>${MAIN_PLACES.map((p) => item(p.id, p.sub, p.n)).join('')}
+    <p class="w-menu__h">Treatments</p>${SERVICES.map((p) => item(p.id, p.sub, p.n)).join('')}`;
+  menu.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
+}
+function updateBack() {
+  const atHomeView = view === 'home' || view === null;
+  const target = backTarget();
+  backWrap.classList.toggle('is-home', atHomeView);
+  backLabel.textContent = atHomeView ? 'Places' : viewName(target);
+  backBtn.setAttribute('aria-label', atHomeView ? 'Open the list of places' : `Back to ${viewName(target)}. Hold for all places.`);
+  menu.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.v === view)));
+}
+function openMenu() {
+  if (menuOpen) return;
+  menuOpen = true;
+  backWrap.classList.add('is-menu');
+  backBtn.setAttribute('aria-expanded', 'true');
+}
+function closeMenu() {
+  if (!menuOpen) return;
+  menuOpen = false;
+  backWrap.classList.remove('is-menu');
+  backBtn.setAttribute('aria-expanded', 'false');
+}
+// Mouse: hover opens the menu. Touch: a long press opens it, a tap goes back.
+let hoverT = 0, leaveT = 0, pressT = 0, pressed = false, longPressed = false, pressAt = null;
+backWrap.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(leaveT); hoverT = setTimeout(openMenu, 90); });
+backWrap.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(hoverT); leaveT = setTimeout(closeMenu, 220); });
+backBtn.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse') return;
+  pressed = true; longPressed = false; pressAt = [e.clientX, e.clientY];
+  backBtn.classList.add('is-pressing');
+  pressT = setTimeout(() => { longPressed = true; backBtn.classList.remove('is-pressing'); navigator.vibrate?.(12); openMenu(); }, 420);
+});
+const endPress = () => { pressed = false; clearTimeout(pressT); backBtn.classList.remove('is-pressing'); };
+backBtn.addEventListener('pointermove', (e) => { if (pressed && pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) > 10) endPress(); });
+backBtn.addEventListener('pointerup', endPress);
+backBtn.addEventListener('pointercancel', endPress);
+backBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+backBtn.addEventListener('click', () => {
+  if (longPressed) { longPressed = false; return; }
+  if (view === 'home' || view === null) { menuOpen ? closeMenu() : openMenu(); return; }
+  goBack();
+});
+backBtn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(); menu.querySelector('[data-v]')?.focus(); } });
+menu.addEventListener('keydown', (e) => {
+  const items = [...menu.querySelectorAll('[data-v]')], i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  if (e.key === 'Escape') { closeMenu(); backBtn.focus(); }
+});
+document.addEventListener('pointerdown', (e) => { if (menuOpen && !backWrap.contains(e.target)) closeMenu(); });
+updateBack();
 
 // ---------- Picking ----------
 const ray = new THREE.Raycaster();
@@ -397,7 +529,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (!opened) return;
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
   const hit = pick(e);
-  if (hit) focusPlace(hit);
+  if (hit) go(hit.id);
 });
 let hoverEvt = null;
 canvas.addEventListener('pointermove', (e) => { if (opened && e.buttons === 0 && e.pointerType === 'mouse') hoverEvt = e; }, { passive: true });
@@ -445,22 +577,21 @@ let ready = false;
 function done() {
   ready = true;
   document.body.classList.add('is-ready');
-  if (!INTRO && !params.has('place') && !params.has('island')) setTimeout(() => focusHome(2.2), 400);
-  if (params.has('place')) {
-    const p = PLACES.find((q) => q.id === params.get('place'));
-    if (p) focusPlace(p);
-  }
+  if (!INTRO && !params.has('island')) setTimeout(() => go(initialView, { replace: true }), initialView === 'home' ? 400 : 0);
 }
 
 // ---------- Loop ----------
-const clock = new THREE.Clock();
+const timer = new THREE.Timer(); // THREE.Clock is deprecated since r183
+timer.connect(document);          // pauses cleanly while the tab is hidden
 const camDir = new THREE.Vector3();
 const lastShadowDir = new THREE.Vector3();
 let frameNo = 0, perfAcc = 0, perfN = 0;
 let shown = 0;
+const _side = new THREE.Vector3(), _up = new THREE.Vector3();
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const t = clock.elapsedTime;
+  timer.update(); // performance.now(): a rAF timestamp can predate the timer and give negative time
+  const dt = Math.min(timer.getDelta(), 0.05);
+  const t = timer.getElapsed();
   uniforms.uTime.value = t;
 
   shown += ((ready ? 1 : loaded * 0.95) - shown) * 0.08;
@@ -480,8 +611,8 @@ function frame() {
 
   // Sun follows the camera a little, from the upper left, so the visible side is always lit.
   camDir.copy(camera.position).normalize();
-  const side = new THREE.Vector3().crossVectors(camDir, camera.up).normalize();
-  sun.position.copy(camDir).multiplyScalar(30).add(side.multiplyScalar(-16)).add(camera.up.clone().multiplyScalar(18));
+  _side.crossVectors(camDir, camera.up).normalize();
+  sun.position.copy(camDir).multiplyScalar(30).add(_side.multiplyScalar(-16)).add(_up.copy(camera.up).multiplyScalar(18));
   // Re-render the shadow map only when the light has moved (at most every other frame), plus a slow refresh for clouds.
   frameNo++;
   const moved = lastShadowDir.angleTo(camDir) > 0.004;
@@ -504,11 +635,11 @@ function frame() {
     flags.forEach((f) => { f.rotation.y = Math.sin(t * 3 + f.id) * 0.25; });
     spinners.forEach((o) => { o.rotation.y = t * 0.35; });
     updaters.forEach((fn) => fn(t));
-    const sp = world.getObjectByName('sparkles');
-    if (sp) sp.rotation.y += dt * 0.01;
+    sparkles.rotation.y += dt * 0.01;
   } else if (routes.length && !routes.placed) { updateBoats(routes, 0); routes.placed = true; }
 
   // Labels: project, hide on the far side.
+  const near = camera.position.length() < homeDist() * 0.72;
   for (const p of PLACES) {
     tmp.copy(p.dir).multiplyScalar(R + p.ground + 1.15).applyMatrix4(world.matrixWorld);
     const facing = p.dir.dot(camDir);
@@ -516,7 +647,9 @@ function frame() {
     const x = (tmp.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-tmp.y * 0.5 + 0.5) * window.innerHeight;
     p.chip.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    const vis = facing > 0.25 && ready && opened && (!active || active === p) && (!atHome || p.id === 'clinic') && y > 76;
+    // Treatment houses are labelled once you are closer in (or browsing treatments), so the overview stays calm.
+    const svcOk = !p.service || near || active?.hub || active?.service;
+    const vis = svcOk && facing > (p.service ? 0.42 : 0.25) && ready && opened && (!active || active === p || (active.hub && p.service)) && (!atHome || p.id === 'clinic') && y > 76;
     p.chip.classList.toggle('is-hidden', !vis);
   }
 
@@ -527,7 +660,7 @@ requestAnimationFrame(frame);
 
 // Debug hook for screenshots.
 const api = {
-  camera, controls, focusPlace, PLACES, elevation, renderer, scene,
+  camera, controls, focusPlace, PLACES, get view() { return view; }, elevation, renderer, scene,
   /** Debug: ms per frame with the GPU forced to finish (n frames). */
   bench(n = 40) {
     const gl = renderer.getContext(); const px = new Uint8Array(4);
@@ -546,9 +679,10 @@ const api = {
     camera.position.setLength(homeDist());
     controls.enabled = true;
     document.documentElement.classList.add('is-open');
-    // After a moment on the whole island, glide down to the real facade.
-    setTimeout(() => { if (!active && !fly) focusHome(); }, 700);
+    // After a moment on the whole island, glide down to the real facade (or straight to a shared link).
+    setTimeout(() => { if (!active && !fly) go(initialView, { replace: true }); }, initialView === 'home' ? 700 : 250);
   },
   focusHome,
+  go,
 };
 window.duvalWorld = api;
