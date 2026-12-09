@@ -3,6 +3,7 @@ import '@fontsource/cormorant-garamond/400.css';
 import '@fontsource/cormorant-garamond/400-italic.css';
 import '@fontsource-variable/albert-sans/index.css';
 import './page.css';
+import '../reviews/room.css';
 
 import { idFromPath } from '../routes.js';
 import { renderShell, pageTitle } from './render.js';
@@ -27,3 +28,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   }, { rootMargin: '0px 0px -8% 0px' });
   document.querySelectorAll('.pg-section, .pg-steps').forEach((el) => { el.classList.add('pg-reveal'); io.observe(el); });
 }
+
+// Reviews lounge (only on the reviews page).
+const room = document.querySelector('[data-room]');
+if (room) import('../reviews/room.js').then(({ initRoom }) => initRoom(room));

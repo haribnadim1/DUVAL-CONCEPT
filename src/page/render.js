@@ -5,6 +5,7 @@
 import { CLINIC, waLink, telLink } from '../config.js';
 import { CONTENT, MAIN_IDS, SERVICE_IDS, REVIEW_THEMES } from '../content.js';
 import { ROUTES, SITE, pathFor, pagePathFor } from '../routes.js';
+import { roomMarkup } from '../reviews/markup.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = '<i aria-hidden="true">&rarr;</i>';
@@ -72,7 +73,8 @@ const BLOCKS = {
     </dl>
   </section>`,
 
-  reviews: () => `<section class="pg-section">
+  reviews: () => `${roomMarkup()}
+  <section class="pg-section">
     <div class="pg-score"><b>${CLINIC.rating.toFixed(1)}</b><span class="pg-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span>${CLINIC.reviewCount} Google reviews</span></div>
     <h2>What patients mention most</h2>
     <ul class="pg-themes">${REVIEW_THEMES.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
