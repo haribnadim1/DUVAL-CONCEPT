@@ -9,7 +9,8 @@ const FRAG = `#version 300 es
 precision highp float;
 uniform vec2  uRes;
 uniform float uTime;
-uniform float uOpen;    // 0 closed, 1 fully parted
+uniform float uOpen;    // 0 closed, 1 fully parted (top of the curtain)
+uniform float uHem;     // same for the bottom edge, which trails the top on a spring
 uniform float uMotion;  // 0 = reduced motion, 1 = normal
 uniform float uKick;    // extra billow while the curtain is being pulled
 uniform vec2  uMouse;   // 0..1, y down
@@ -105,11 +106,11 @@ void main(){
   float o = uOpen;
   float v = p.y;
 
-  // Inner edge of the left panel. The hem lags the rod slightly while moving.
+  // Inner edge of the left panel: the rod sets the top, the hem spring sets the bottom, silk curves between.
   float edgeSway = uMotion * 0.004 * sin(uTime * 0.6 + v * 2.2) * v;
-  float lag = 0.035 * sin(3.14159 * o) * v * v;
-  float xL = 0.5 - o * 0.36 + lag + edgeSway + 0.002;
-  float xR = 0.5 + o * 0.36 - lag - edgeSway * 0.8 - 0.002;
+  float edge = mix(o, uHem, v * v) * 0.36;
+  float xL = 0.5 - edge + edgeSway + 0.002;
+  float xR = 0.5 + edge - edgeSway * 0.8 - 0.002;
 
   float px = 1.0 / uRes.x;
   vec4 c = vec4(0.0);
@@ -187,7 +188,7 @@ export function createCurtain(canvas) {
   gl.useProgram(prog);
 
   const u = {};
-  for (const name of ['uRes', 'uTime', 'uOpen', 'uMotion', 'uKick', 'uMouse']) u[name] = gl.getUniformLocation(prog, name);
+  for (const name of ['uRes', 'uTime', 'uOpen', 'uHem', 'uMotion', 'uKick', 'uMouse']) u[name] = gl.getUniformLocation(prog, name);
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 760 ? 1.5 : 1.75);
@@ -200,13 +201,14 @@ export function createCurtain(canvas) {
     }
   }
 
-  function render({ time, open, motion, kick, mouseX, mouseY }) {
+  function render({ time, open, hem = open, motion, kick, mouseX, mouseY }) {
     resize();
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(u.uRes, canvas.width, canvas.height);
     gl.uniform1f(u.uTime, time);
     gl.uniform1f(u.uOpen, open);
+    gl.uniform1f(u.uHem, hem);
     gl.uniform1f(u.uMotion, motion);
     gl.uniform1f(u.uKick, kick);
     gl.uniform2f(u.uMouse, mouseX, mouseY);
