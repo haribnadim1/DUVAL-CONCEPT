@@ -17,6 +17,7 @@ if (!main.firstElementChild) {
     document.getElementById('pageHeader').innerHTML = shell.header;
     main.innerHTML = shell.main;
     document.getElementById('pageFooter').innerHTML = shell.footer;
+    if (shell.bodyClass) document.body.classList.add(shell.bodyClass);
     document.title = pageTitle(id);
   }
 }

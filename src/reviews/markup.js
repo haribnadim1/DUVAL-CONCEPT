@@ -34,8 +34,12 @@ const ICON = {
   next: '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="rm-i-wave" d="M8 4.5l5.5 5.5L8 15.5" /></svg>',
 };
 
-/** The whole lounge section. */
-export function roomMarkup() {
+/**
+ * The whole lounge section.
+ * full: the lounge is the whole page (fills the screen; wheel and keys turn the row).
+ * top: HTML floated over the top of the room (logo, back, book) when full.
+ */
+export function roomMarkup({ full = false, top = '' } = {}) {
   const vids = REVIEW_VIDEOS;
   const empty = vids.length === 0;
   const first = vids[0];
@@ -54,11 +58,12 @@ export function roomMarkup() {
         <button class="rm-btn rm-sound" type="button" aria-label="Turn sound on" aria-pressed="false">${ICON.mute}${ICON.sound}</button>
       </div>`;
 
-  return `<section class="rm" data-room${empty ? ' data-placeholder' : ''} aria-label="Patient videos" style="--n:${empty ? EMPTY_SLOTS : vids.length}">
+  return `<section class="rm${full ? ' rm--full' : ''}" data-room${full ? ' data-full' : ''}${empty ? ' data-placeholder' : ''} aria-label="Patient videos" style="--n:${empty ? EMPTY_SLOTS : vids.length}">
     <div class="rm-bg" aria-hidden="true"><img src="/reviews/lounge.jpg" alt="" decoding="async" fetchpriority="high" /></div>
     <div class="rm-glow" aria-hidden="true"></div>
+    ${top}
     <div class="rm-in">
-      <p class="rm-eyebrow">The lounge</p>
+      ${full ? '<h1 class="rm-eyebrow">Patients in their own words</h1>' : '<p class="rm-eyebrow">The lounge</p>'}
       <div class="rm-stage">
         <ul class="rm-row" role="list">${cards}</ul>
         <button class="rm-nav rm-nav--prev" type="button" aria-label="Previous video">${ICON.prev}</button>

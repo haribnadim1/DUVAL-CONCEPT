@@ -73,8 +73,7 @@ const BLOCKS = {
     </dl>
   </section>`,
 
-  reviews: () => `${roomMarkup()}
-  <section class="pg-section">
+  reviews: () => `<section class="pg-section">
     <div class="pg-score"><b>${CLINIC.rating.toFixed(1)}</b><span class="pg-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span>${CLINIC.reviewCount} Google reviews</span></div>
     <h2>What patients mention most</h2>
     <ul class="pg-themes">${REVIEW_THEMES.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
@@ -125,7 +124,18 @@ export function renderPage(id) {
 
 /** Header, main and footer for one place. The build writes these into page.html; dev renders them in the browser. */
 export function renderShell(id) {
+  if (CONTENT[id].kind === 'reviews') return roomShell(id);
   return { header: header(id), main: renderPage(id), footer: renderFooter() };
+}
+
+/** The reviews page is only the lounge, full screen, with glass controls floating on top. */
+function roomShell(id) {
+  const top = `<div class="rm-top">
+    <a class="rm-glass rm-back" href="${pathFor(id)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" /></svg>Back to the island</a>
+    <a class="rm-logo" href="/" aria-label="Duval Clinic, home">${LOGO}</a>
+    <a class="rm-glass rm-book" href="${waLink()}" target="_blank" rel="noopener">Book<span class="pg-long">&nbsp;on WhatsApp</span></a>
+  </div>`;
+  return { header: '', main: roomMarkup({ full: true, top }), footer: '', bodyClass: 'pg--room' };
 }
 
 /** Site footer (same on every page). */

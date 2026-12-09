@@ -1,4 +1,5 @@
-// The reviews lounge: patient videos on a curved row in front of the clinic's own lounge.
+// The reviews lounge: patient videos on a curved row in front of the clinic's own lounge. The row is a loop:
+// after the last video comes the first again, in both directions.
 // Plain DOM + CSS 3D, no library. Only the video in the middle loads and plays; the others show a still.
 // While a video plays, its colours spill onto the room (sampled from a tiny canvas a few times a second).
 
@@ -10,6 +11,7 @@ const VISIBLE = 3.4;   // cards further than this fade out
 const NEUTRAL = [196, 178, 150];   // warm lamp light when nothing is playing
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mod = (v, n) => ((v % n) + n) % n;
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export function initRoom(root) {
@@ -17,6 +19,7 @@ export function initRoom(root) {
   const n = cards.length;
   if (!n) return;
   const empty = root.hasAttribute('data-placeholder');
+  const full = root.hasAttribute('data-full');   // the lounge is the whole page: wheel and keys drive it
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = root.querySelector('.rm-stage');
   const bg = root.querySelector('.rm-bg');
@@ -32,8 +35,8 @@ export function initRoom(root) {
     next: root.querySelector('.rm-nav--next'),
   };
 
-  let pos = empty ? Math.floor(n / 2) : 0;   // where the row is (float)
-  let target = pos;                           // where it is heading
+  let pos = empty ? Math.floor(n / 2) : 0;   // where the row is (float, unbounded: the row loops)
+  let target = pos;                           // where it is heading (whole number, unbounded)
   let active = -1;
   let visible = false;
   let paused = reduce;      // user paused (or reduced motion: never autoplay)
@@ -45,17 +48,22 @@ export function initRoom(root) {
   const measure = () => { W = cards[0].offsetWidth || 1; };
 
   function layout() {
+    // Cards fade out before they reach the far side of the loop, then reappear on the other end.
+    const edge = Math.min(VISIBLE + 0.4, n / 2 - 0.1);
     for (let i = 0; i < n; i++) {
-      const d = i - pos, ad = Math.abs(d), s = Math.sign(d);
+      let d = mod(i - pos, n);
+      if (d > n / 2) d -= n;
+      const ad = Math.abs(d), s = Math.sign(d);
       const x = s * (Math.min(ad, 1) * SPACING + Math.max(ad - 1, 0) * SPREAD) * W;
       const z = -Math.min(ad, 4) * DEPTH * W;
       const rot = -clamp(d, -1.6, 1.6) * TURN;
       const st = cards[i].style;
       st.transform = `translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${rot.toFixed(2)}deg)`;
-      st.opacity = ad > VISIBLE ? Math.max(0, 1 - (ad - VISIBLE) * 2.5).toFixed(3) : '1';
+      const op = clamp((edge - ad) / 0.5, 0, 1);
+      st.opacity = op.toFixed(3);
       st.zIndex = String(100 - Math.round(ad * 10));
       st.setProperty('--dim', Math.min(ad * 0.22, 0.6).toFixed(3));
-      st.visibility = ad > VISIBLE + 0.45 ? 'hidden' : 'visible';
+      st.visibility = op <= 0 ? 'hidden' : 'visible';
     }
   }
 
@@ -95,7 +103,7 @@ export function initRoom(root) {
     if (empty) return;
     if (was >= 0) { videos[was]?.pause(); if (videos[was]) videos[was].currentTime = 0; }
     // Keep at most the active video and its neighbours in memory.
-    videos.forEach((_, k) => { if (Math.abs(k - i) > 1) unload(k); });
+    videos.forEach((_, k) => { const g = mod(k - i, n); if (Math.min(g, n - g) > 1) unload(k); });
     const hit = cards[i].querySelector('button');
     if (ui.title) ui.title.textContent = hit.dataset.title;
     if (ui.by) ui.by.textContent = hit.dataset.by;
@@ -103,10 +111,17 @@ export function initRoom(root) {
     play();
   }
 
-  function go(i) {
-    target = clamp(Math.round(i), 0, n - 1);
-    setActive(target);
+  /** Move to a position on the loop (any whole number). */
+  function go(t) {
+    target = Math.round(t);
+    setActive(mod(target, n));
     kick();
+  }
+  /** Bring card i to the middle the short way round. */
+  function goTo(i) {
+    let g = mod(i - target, n);
+    if (g > n / 2) g -= n;
+    go(target + g);
   }
 
   videos.forEach((v, i) => {
@@ -117,7 +132,7 @@ export function initRoom(root) {
       if (i === active && ui.time && v.duration) ui.time.textContent = fmt(Math.max(0, v.duration - v.currentTime));
     });
     // One story ends, the next one starts.
-    v.addEventListener('ended', () => { if (i === active) go(active + 1 < n ? active + 1 : 0); });
+    v.addEventListener('ended', () => { if (i === active) go(target + 1); });
   });
 
   function syncPlay() {
@@ -148,18 +163,21 @@ export function initRoom(root) {
   });
   ui.prev?.addEventListener('click', () => go(target - 1));
   ui.next?.addEventListener('click', () => go(target + 1));
-  thumbs.forEach((t, i) => t.addEventListener('click', () => go(i)));
+  thumbs.forEach((t, i) => t.addEventListener('click', () => goTo(i)));
 
   // A side card brings itself to the middle; the middle one turns the sound on (or plays/pauses).
   cards.forEach((c, i) => c.querySelector('button')?.addEventListener('click', (e) => {
     if (moved) { e.preventDefault(); return; }
-    if (i !== active) { go(i); return; }
+    if (i !== active) { goTo(i); return; }
     if (!soundOn) ui.sound?.click(); else ui.play?.click();
   }));
 
-  root.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(target - 1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); go(target + 1); }
+  (full ? window : root).addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (k === 'ArrowLeft' || (full && k === 'ArrowUp')) { e.preventDefault(); go(target - 1); }
+    else if (k === 'ArrowRight' || (full && k === 'ArrowDown')) { e.preventDefault(); go(target + 1); }
+    else if (full && k === ' ' && !e.target.closest?.('button, a')) { e.preventDefault(); ui.play?.click(); }
   });
 
   // ---------- Drag and sideways wheel ----------
@@ -182,7 +200,7 @@ export function initRoom(root) {
     const now = performance.now();
     drag.vx = (e.clientX - drag.lx) / Math.max(now - drag.t, 1);
     drag.lx = e.clientX; drag.t = now;
-    target = pos = clamp(drag.pos - dx / (W * SPACING), -0.4, n - 0.6);
+    target = pos = drag.pos - dx / (W * SPACING);
     layout();
   });
   const endDrag = (e) => {
@@ -197,14 +215,20 @@ export function initRoom(root) {
   window.addEventListener('pointercancel', endDrag);
   stage.addEventListener('touchmove', (e) => { if (drag?.on) e.preventDefault(); }, { passive: false });
 
-  let wheelLock = 0;
-  stage.addEventListener('wheel', (e) => {
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 4) return;   // vertical wheel scrolls the page
+  // Wheel: sideways always turns the row. When the lounge is the whole page, up/down turns it too.
+  // One notch or one trackpad swipe moves one video (a swipe's tail is ignored until it calms down).
+  let wheelLock = 0, wheelQuiet = 0;
+  (full ? root : stage).addEventListener('wheel', (e) => {
+    const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (!full && !horiz) return;   // vertical wheel scrolls the page
+    const d = horiz ? e.deltaX : e.deltaY;
     e.preventDefault();
     const now = performance.now();
-    if (now < wheelLock) return;
-    wheelLock = now + 380;
-    go(target + Math.sign(e.deltaX));
+    const calm = now - wheelQuiet > 160;
+    wheelQuiet = now;
+    if (Math.abs(d) < 4 || !(calm || (now >= wheelLock && Math.abs(d) > 40))) return;
+    wheelLock = now + 420;
+    go(target + Math.sign(d));
   }, { passive: false });
 
   // ---------- Room light and parallax ----------

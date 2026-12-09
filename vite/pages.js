@@ -20,7 +20,8 @@ function withMeta(html, title, description) {
 
 /** Fill the three empty slots of page.html. */
 function fillShell(html, id) {
-  const { header, main, footer } = renderShell(id);
+  const { header, main, footer, bodyClass } = renderShell(id);
+  if (bodyClass) html = html.replace('<body class="pg">', `<body class="pg ${bodyClass}">`);
   return html
     .replace('<header class="pg-header" id="pageHeader"></header>', `<header class="pg-header" id="pageHeader">${header}</header>`)
     .replace('<main class="pg-main" id="page"></main>', `<main class="pg-main" id="page">${main}</main>`)
