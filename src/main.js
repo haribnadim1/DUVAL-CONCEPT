@@ -6,7 +6,7 @@ import '@fontsource/cormorant-garamond/400-italic.css';
 import '@fontsource/cormorant-garamond/500-italic.css';
 import '@fontsource-variable/albert-sans/index.css';
 import './intro.css';
-import { createCurtain } from './curtain.js';
+import { createCurtain } from './curtain.js'; // fallback if the cloth cannot start
 import { entered } from './loader.js';
 import { idFromPath } from './routes.js';
 
@@ -25,13 +25,20 @@ const hint = document.getElementById('hint');
 const halvesL = title.querySelectorAll('[data-half="l"]');
 const halvesR = title.querySelectorAll('[data-half="r"]');
 
-const curtain = q.has('still') ? null : createCurtain(canvas);
+// Real cloth (three.js, loaded with the island). The flat shader curtain is the fallback.
+let curtain = null;
+if (!q.has('still')) {
+  import('./cloth-curtain.js')
+    .then(({ createClothCurtain }) => { curtain = createClothCurtain(canvas) ?? createCurtain(canvas); })
+    .catch(() => { curtain = createCurtain(canvas); })
+    .finally(() => { if (!curtain) root.classList.add('no-webgl'); });
+}
 // Touch devices: say swipe, not scroll.
 if (window.matchMedia('(pointer: coarse)').matches) {
   document.querySelectorAll('[data-ready]').forEach((n) => { n.textContent = 'Swipe up to open the curtain'; });
   const note = document.querySelector('.ld__note'); if (note) note.textContent = 'Then swipe up to open the curtain';
 }
-if (!curtain) root.classList.add('no-webgl');
+if (q.has('still')) root.classList.add('no-webgl');
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -123,5 +130,5 @@ function finish() {
   finished = true;
   window.duvalWorld?.open();
   intro.classList.add('is-gone');
-  setTimeout(() => { intro.hidden = true; }, 1200);
+  setTimeout(() => { intro.hidden = true; curtain?.dispose?.(); curtain = null; }, 1200);
 }
