@@ -1,7 +1,8 @@
 // The curtain as real cloth: two silk panels simulated as particle grids (Verlet integration with
 // distance constraints, the same idea as a soft-body cloth, without a physics library).
-// The top edge hangs from hooks on a rail. Opening slides the hooks toward the sides, so the pleats
-// gather and the hem swings behind the rail. The mouse pushes the silk as it passes.
+// The top edge hangs from hooks on a rail. Opening moves the panels sideways exactly like the original
+// curtain (locked to the rail, the hem curving slightly behind); the physics shapes the pleats, the sway
+// and the light brush of the mouse.
 // Same interface as curtain.js: render({ time, open, motion, mouseX, mouseY }), plus dispose().
 
 import * as THREE from 'three';
@@ -112,7 +113,7 @@ class Panel {
     const folds = Math.max(3, Math.round(span / FOLD_SPAN));
     const cols = folds * 2 * HOOK_EVERY + 1;       // hooks alternate front/back: 2 hooks per fold
     const fabric = span * FULLNESS;
-    Object.assign(this, { outer, cols, rows, segX: fabric / (cols - 1), segY: 2.16 / (rows - 1) });
+    Object.assign(this, { aspect, outer, cols, rows, segX: fabric / (cols - 1), segY: 2.16 / (rows - 1) });
 
     const n = cols * rows;
     this.pos = new Float32Array(n * 3);
@@ -177,6 +178,8 @@ class Panel {
       pos[c * 3 + 2] = this.fold * Math.cos((Math.PI * c) / HOOK_EVERY);
     }
     this.innerX = xi;
+    // The original curtain's hem curve: the bottom trails toward the middle mid-way through opening.
+    this.lag = 0.07 * this.aspect * Math.sin(Math.PI * open);
   }
 
   /** One time-corrected Verlet step, then constraint passes. */
@@ -184,14 +187,18 @@ class Panel {
     const { pos, prev, cols, links } = this;
     const n = pos.length / 3;
     const ratio = dt / dtPrev, g = GRAVITY * dt * dt;
+    const { rows, side, lag } = this;
     for (let i = cols; i < n; i++) {           // row 0 is pinned to the rail
-      const k = i * 3;
-      const x = pos[k], y = pos[k + 1], z = pos[k + 2];
+      const k = i * 3, c = i % cols, r = (i - c) / cols;
+      // Sideways position is set, not simulated: each column sits under its hook (original opening).
+      const u = c / (cols - 1), v = r / (rows - 1);
+      const x = pos[c * 3] - side * lag * u * v * v;
+      pos[k] = prev[k] = x;
+      const y = pos[k + 1], z = pos[k + 2];
       const gust = wind * Math.sin(time * 0.7 + x * 1.6 + y * 0.9) * dt * dt * (i / n);
-      pos[k] = x + (x - prev[k]) * AIR * ratio;
       pos[k + 1] = y + (y - prev[k + 1]) * AIR * ratio + g;
       pos[k + 2] = z + (z - prev[k + 2]) * AIR * ratio + gust;
-      prev[k] = x; prev[k + 1] = y; prev[k + 2] = z;
+      prev[k + 1] = y; prev[k + 2] = z;
     }
     for (let it = 0; it < ITERATIONS; it++) {
       for (let l = 0; l < links.length; l += 4) {
@@ -203,13 +210,13 @@ class Panel {
         const diff = (dist - rest) / dist;
         const pa = a >= cols, pb = b >= cols;   // top row does not move
         const wa = pa ? (pb ? 0.5 : 1) : 0, wb = pb ? (pa ? 0.5 : 1) : 0;
-        pos[ka] += dx * diff * wa; pos[ka + 1] += dy * diff * wa; pos[ka + 2] += dz * diff * wa;
-        pos[kb] -= dx * diff * wb; pos[kb + 1] -= dy * diff * wb; pos[kb + 2] -= dz * diff * wb;
+        pos[ka + 1] += dy * diff * wa; pos[ka + 2] += dz * diff * wa;   // x stays on the rail's path
+        pos[kb + 1] -= dy * diff * wb; pos[kb + 2] -= dz * diff * wb;
       }
     }
   }
 
-  /** The mouse brushing past pushes the silk back, a little along its path. */
+  /** The mouse brushing past pushes the silk back a little. */
   push(px, py, vx, vy, dt) {
     const { pos, cols } = this;
     const speed = Math.min(Math.hypot(vx, vy), 3);
@@ -220,7 +227,6 @@ class Panel {
       if (d2 > r2) continue;
       const f = (1 - d2 / r2) ** 2 * PUSH_STRENGTH * speed * dt;
       pos[k + 2] -= f * 0.12;
-      pos[k] += vx * f * 0.02;
       pos[k + 1] += vy * f * 0.02;
     }
   }
