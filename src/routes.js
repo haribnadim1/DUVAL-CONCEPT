@@ -33,3 +33,7 @@ export function idFromPath(pathname = location.pathname) {
 
 export const pathFor = (id) => (id && ROUTES[id] ? `/${ROUTES[id].path}/` : '/');
 export const titleFor = (id) => (id && ROUTES[id] ? `${ROUTES[id].title} | ${SITE}` : `Dr. Duval | Digital Smile Design, Jumeira Dubai`);
+
+// Full pages ("View more"): /info/ceramic-veneers/ and so on. Same slugs as the island, under /info/.
+export const PAGE_PREFIX = 'info';
+export const pagePathFor = (id) => (id && ROUTES[id] ? `/${PAGE_PREFIX}/${ROUTES[id].path}/` : '/');

@@ -15,7 +15,7 @@ import { BUILDERS, BUILDING_SCALE } from './buildings.js';
 import { HOUSES, HOUSE_SCALE } from './houses.js';
 import { bake } from './bake.js';
 import { LOAD } from '../loading.js';
-import { idFromPath, pathFor, titleFor } from '../routes.js';
+import { idFromPath, pathFor, pagePathFor, titleFor } from '../routes.js';
 
 LOAD.code.done();
 document.fonts.ready.then(() => LOAD.fonts.done());
@@ -379,6 +379,7 @@ function openPanel(p) {
       <dt>Hours</dt><dd>${CLINIC.hours}</dd>
     </dl>`;
   }
+  html += `<a class="panel__more" href="${pagePathFor(p.id)}" target="_blank" rel="noopener">View more<span class="sr">(opens in a new tab)</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 H13 V10 M13 3 L4 12" /></svg></a>`;
   const wa = p.service ? waLink(`Hello Duval Clinic, I'd like to ask about ${p.sub.toLowerCase()}.`) : waLink();
   html += `<div class="panel__actions"><a class="btn btn--gold" href="${wa}" target="_blank" rel="noopener">Book on WhatsApp</a><a class="link" href="${telLink()}">or call ${CLINIC.phoneDisplay}</a></div>`;
   const body = $('#panelBody');
