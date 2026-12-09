@@ -10,7 +10,7 @@
   <style>
     /* Loading screen: inline so it paints before anything else arrives. */
     .ld { position: fixed; inset: 0; z-index: 100; color: #eaf4f7; font-family: 'Albert Sans Variable', 'Helvetica Neue', Arial, sans-serif;
-      background: radial-gradient(70% 60% at 50% 46%, #0f2c44 0%, #081a2b 55%, #06121f 100%); transition: opacity .9s ease, visibility 0s .9s; }
+      background: radial-gradient(42% 40% at 50% 47%, rgba(91,181,200,.3), rgba(91,181,200,0) 70%), radial-gradient(30% 26% at 53% 58%, rgba(242,193,174,.18), rgba(242,193,174,0) 70%), linear-gradient(#081a2b, #06121f); transition: opacity .9s ease, visibility 0s .9s; }
     .ld.is-done { opacity: 0; visibility: hidden; }
     .ld__corner { position: absolute; width: 22px; height: 22px; border: 0 solid rgba(217,196,160,.45); }
     .ld__corner--tl { top: 18px; left: 18px; border-width: 1px 0 0 1px; } .ld__corner--tr { top: 18px; right: 18px; border-width: 1px 1px 0 0; }
@@ -18,7 +18,9 @@
     .ld__tl { position: absolute; top: 34px; left: 44px; } .ld__tr { position: absolute; top: 34px; right: 44px; text-align: right; }
     .ld__name { margin: 0; font: 400 26px/1 'Cormorant Garamond', Georgia, serif; color: #f2e6cc; }
     .ld__small { margin: 6px 0 0; font-size: 12px; color: rgba(234,244,247,.72); letter-spacing: .02em; }
-    .ld__tooth { position: absolute; left: 50%; top: 46%; width: min(64vh, 86vw); height: min(64vh, 86vw); transform: translate(-50%, -50%); transition: scale 1.2s cubic-bezier(.2,.7,.2,1); }
+    .ld > :not(canvas) { z-index: 1; }
+    .ld__tooth { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s ease, scale 1.2s cubic-bezier(.2,.7,.2,1); }
+    .ld__tooth.is-on { opacity: 1; }
     .ld.is-done .ld__tooth { scale: 1.06; }
     .ld__bl { position: absolute; left: 44px; bottom: 36px; }
     .ld__status { margin: 0 0 4px; font-size: 12.5px; color: rgba(234,244,247,.74); }
@@ -32,7 +34,7 @@
     .ld.is-ready .ld__enter { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
     .ld__note { position: absolute; left: 50%; bottom: calc(10vh - 34px); transform: translateX(-50%); margin: 0; font-size: 12px; color: rgba(234,244,247,.72); opacity: 0; transition: opacity .6s .2s; white-space: nowrap; }
     .ld.is-ready .ld__note { opacity: 1; }
-    @media (max-width: 700px) { .ld__tr { display: none; } .ld__tl { left: 28px; top: 28px; } .ld__bl { left: 28px; bottom: 28px; } .ld__tooth { top: 42%; } .ld__enter { bottom: 18vh; } .ld__note { bottom: calc(18vh - 34px); } }
+    @media (max-width: 700px) { .ld__tr { display: none; } .ld__tl { left: 28px; top: 28px; } .ld__bl { left: 28px; bottom: 28px; } .ld__enter { bottom: 18vh; } .ld__note { bottom: calc(18vh - 34px); } }
   </style>
 </head>
 <body data-intro>
