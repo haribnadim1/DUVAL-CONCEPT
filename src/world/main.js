@@ -15,6 +15,7 @@ import { BUILDERS, BUILDING_SCALE } from './buildings.js';
 import { HOUSES, HOUSE_SCALE } from './houses.js';
 import { bake } from './bake.js';
 import { LOAD } from '../loading.js';
+import { REVIEW_VIDEOS } from '../reviews/videos.js';
 import { idFromPath, pathFor, pagePathFor, titleFor } from '../routes.js';
 
 LOAD.code.done();
@@ -273,7 +274,8 @@ function focusPlace(p) {
   const targetEnd = site.clone().add(right.multiplyScalar(panelShift)).add(south.clone().multiplyScalar(mobileDrop));
   // Short hops (house to house) are quicker than flights across the island.
   const span = camera.position.angleTo(camEnd);
-  startFly(camEnd, targetEnd, reduced ? 0.01 : THREE.MathUtils.clamp(1.35 + span * 1.1, 1.35, 2.5), up);
+  const hop = !!active;   // already at a building: a short hop
+  startFly(camEnd, targetEnd, reduced ? 0.01 : THREE.MathUtils.clamp((hop ? 1.2 : 1.35) + span * 1.1, hop ? 1.2 : 1.35, 2.5), up, hop);
   controls.minDistance = 3.5;
   controls.maxDistance = 14;
   openPanel(p);
@@ -312,9 +314,9 @@ function setOrbitUp(up) {
   controls._quat.setFromUnitVectors(camera.up, WORLD_UP);
   controls._quatInverse.copy(controls._quat).invert();
 }
-function startFly(camEnd, targetEnd, dur, upEnd = WORLD_UP) {
+function startFly(camEnd, targetEnd, dur, upEnd = WORLD_UP, hop = false) {
   fly = {
-    t: 0, dur,
+    t: 0, dur, hop,
     fromPos: camera.position.clone(), toPos: camEnd,
     fromTarget: controls.target.clone(), toTarget: targetEnd,
     fromUp: camera.up.clone(), toUp: upEnd.clone(),
@@ -325,14 +327,22 @@ function startFly(camEnd, targetEnd, dur, upEnd = WORLD_UP) {
 function stepFly(dt) {
   if (!fly) return;
   fly.t = Math.min(1, fly.t + dt / fly.dur);
-  const k = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2;
+  const t = fly.t;
+  // Long flights ease in and out. Hops answer the key at once and glide into place.
+  const k = fly.hop
+    ? (1 - (1 - t) ** 4) * (t < 0.15 ? (t / 0.15) ** 2 * (3 - 2 * t / 0.15) : 1)
+    : t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
   // Travel around the planet (never through it): slerp direction, lerp radius, lift in the middle.
   const a = _fa.copy(fly.fromPos).normalize(), b = _fb.copy(fly.toPos).normalize();
   slerpDir(a, b, k, camera.position);
   const lift = Math.sin(Math.PI * k) * Math.min(12, a.angleTo(b) * 8);
   const dist = THREE.MathUtils.lerp(fly.fromPos.length(), fly.toPos.length(), k) + lift;
   camera.position.multiplyScalar(dist);
-  controls.target.lerpVectors(fly.fromTarget, fly.toTarget, k);
+  const r0 = fly.fromTarget.length(), r1 = fly.toTarget.length();
+  if (r0 > 1 && r1 > 1) {
+    slerpDir(_fa.copy(fly.fromTarget).divideScalar(r0), _fb.copy(fly.toTarget).divideScalar(r1), k, controls.target);
+    controls.target.multiplyScalar(THREE.MathUtils.lerp(r0, r1, k) + lift * 0.25);
+  } else controls.target.lerpVectors(fly.fromTarget, fly.toTarget, k);
   camera.up.copy(fly.fromUp).lerp(fly.toUp, k).normalize();
   camera.lookAt(controls.target);
   if (fly.t >= 1) { setOrbitUp(fly.toUp); fly = null; controls.enabled = true; }
@@ -368,8 +378,10 @@ function openPanel(p) {
       <p>What patients mention most in their reviews:</p>
       <ul class="rv-themes">${REVIEW_THEMES.map((t) => `<li>${t}</li>`).join('')}</ul>
       <p><a class="link" href="${CLINIC.reviewsUrl}" target="_blank" rel="noopener">Read every review on Google</a></p>
-      <p class="panel__eyebrow rv-label">Videos from the clinic</p>
-      <div class="rv-videos">${[1, 2, 3].map(() => `<div class="rv-video"><span aria-hidden="true">&#9654;</span><small>${CLINIC.instagram ? '' : 'Coming soon'}</small></div>`).join('')}</div>`;
+      <p class="panel__eyebrow rv-label">Patient videos</p>
+      ${REVIEW_VIDEOS.length
+        ? `<a class="rv-videos" href="${pagePathFor('reviews')}" target="_blank" rel="noopener" aria-label="Watch the patient videos (opens in a new tab)">${REVIEW_VIDEOS.slice(0, 3).map((v) => `<span class="rv-video"><img src="/reviews/v/${v.poster}" alt="" loading="lazy" /><span aria-hidden="true">&#9654;</span></span>`).join('')}</a>`
+        : `<div class="rv-videos">${[1, 2, 3].map(() => `<div class="rv-video"><span aria-hidden="true">&#9654;</span><small>Coming soon</small></div>`).join('')}</div>`}`;
   }
   if (p.contact) {
     html += `<dl class="panel__facts">
@@ -383,11 +395,42 @@ function openPanel(p) {
   const wa = p.service ? waLink(`Hello Duval Clinic, I'd like to ask about ${p.sub.toLowerCase()}.`) : waLink();
   html += `<div class="panel__actions"><a class="btn btn--gold" href="${wa}" target="_blank" rel="noopener">Book on WhatsApp</a><a class="link" href="${telLink()}">or call ${CLINIC.phoneDisplay}</a></div>`;
   const body = $('#panelBody');
-  body.innerHTML = html;
-  panel.scrollTop = 0;
+  const swap = panel.classList.contains('is-open') && !reduced;
+  const token = ++panelToken;
+  const fill = () => { if (token !== panelToken) return; body.innerHTML = html; panel.scrollTop = 0; body.classList.remove('is-swap'); };
+  if (swap) { body.classList.add('is-swap'); setTimeout(fill, 170); } else fill();
   panel.classList.add('is-open');
   document.body.classList.add('has-panel');
+  updateStep(p);
 }
+let panelToken = 0;
+
+// ---------- Step between places (arrow keys, and the small arrows on screen) ----------
+// Treatment houses step through the treatments; everything else through the main places.
+const stepEl = $('#placeStep');
+const groupFor = (p) => (p?.service ? SERVICES : MAIN_PLACES);
+function updateStep(p) {
+  const list = groupFor(p), i = list.indexOf(p);
+  $('#stepN').textContent = `${String(i + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`;
+  $('#stepName').textContent = p.sub;
+  stepEl.querySelector('[data-step="-1"]').setAttribute('aria-label', `Previous: ${list[(i - 1 + list.length) % list.length].sub}`);
+  stepEl.querySelector('[data-step="1"]').setAttribute('aria-label', `Next: ${list[(i + 1) % list.length].sub}`);
+}
+function step(dir) {
+  const p = byId[view];
+  if (!p) { go((dir > 0 ? MAIN_PLACES[0] : MAIN_PLACES[MAIN_PLACES.length - 1]).id); return; }
+  const list = groupFor(p);
+  // Stepping replaces the address, so Back still leads out to where you came from.
+  go(list[(list.indexOf(p) + dir + list.length) % list.length].id, { replace: true });
+}
+stepEl.addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) step(Number(b.dataset.step)); });
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (!opened || menuOpen || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  e.preventDefault();
+  step(e.key === 'ArrowRight' ? 1 : -1);
+});
 $('#panelBody').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 /** Panel away, no camera move. */
 function hidePanel() {
@@ -641,6 +684,7 @@ function frame() {
 
   // Labels: project, hide on the far side.
   const near = camera.position.length() < homeDist() * 0.72;
+  const phone = innerWidth <= 900;
   for (const p of PLACES) {
     tmp.copy(p.dir).multiplyScalar(R + p.ground + 1.15).applyMatrix4(world.matrixWorld);
     const facing = p.dir.dot(camDir);
@@ -650,8 +694,11 @@ function frame() {
     p.chip.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     // Treatment houses are labelled once you are closer in (or browsing treatments), so the overview stays calm.
     const svcOk = !p.service || near || active?.hub || active?.service;
-    const vis = svcOk && facing > (p.service ? 0.42 : 0.25) && ready && opened && (!active || active === p || (active.hub && p.service)) && (!atHome || p.id === 'clinic') && y > 76;
+    const neighbour = active && active !== p && !(active.hub && p.service) && groupFor(active).includes(p);
+    const free = !active || (phone ? y < innerHeight * 0.42 : x < innerWidth - 470);   // not under the panel
+    const vis = svcOk && facing > (p.service ? 0.42 : 0.25) && ready && opened && (!active || active === p || (active.hub && p.service) || neighbour) && (!atHome || p.id === 'clinic') && y > 76 && free;
     p.chip.classList.toggle('is-hidden', !vis);
+    p.chip.classList.toggle('is-near', !!neighbour && vis);
   }
 
   renderFrame();

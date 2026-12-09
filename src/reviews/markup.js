@@ -5,7 +5,8 @@ import { REVIEW_VIDEOS, EMPTY_SLOTS } from './videos.js';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const V = '/reviews/v/';
 
-const byline = (v) => `${v.name ?? 'Patient'}, ${v.year}`;
+/** "Sara, 2025", or "Patient video" when name and year are not known. */
+const byline = (v) => (v.name || v.year ? [v.name ?? 'Patient', v.year].filter(Boolean).join(', ') : 'Patient video');
 
 function card(v, i) {
   return `<li class="rm-card" data-i="${i}">
