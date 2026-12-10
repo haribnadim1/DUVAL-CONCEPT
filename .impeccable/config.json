@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-09T17:05:14.800Z",
         "reason": "Claude checked: .ld__small is rgba(234,244,247,.72) on #081a2b to #06121f, about 8.6:1, passes AA; the checker cannot resolve the semi-transparent colour over the gradient"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-10T09:58:16.329Z",
+        "reason": "Loading screen copies the owner-approved Dentavia reference: soft lighter centre on a mid-blue page, behind the 3D tooth"
       }
     ]
   }
