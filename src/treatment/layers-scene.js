@@ -2,6 +2,7 @@
 //   'side'  parts pulled apart sideways, left to right (veneers: tooth, bond, veneer)
 //   'up'    parts stacked and pulled apart upwards (implants: crown, abutment, implant)
 // The active part glows in the page's accent colour. layers.js says which part is active; this file only draws.
+// setMerge(0..1) slides every part back to where it really sits, so they join into one whole tooth (root canal).
 
 import * as THREE from 'three';
 import { glowSprite, studio, floorShadow } from './tooth-parts.js';
@@ -55,17 +56,23 @@ export async function createLayersScene(canvas, order, { layout = 'side', accent
   const shadow = floorShadow(7, 2.4, 0.16);
   scene.add(shadow);
 
-  let active = 0, spread = 1, spreadTarget = 1, width = 1, height = 1;
+  let active = 0, spread = 1, spreadTarget = 1, merge = 0, mergeTarget = 0, width = 1, height = 1;
   const v3 = new THREE.Vector3();
 
   function layoutAt(t, sp) {
-    rig.rotation.set(L.rot[0], L.rot[1] + (reduced ? 0 : Math.sin(t * 0.22) * 0.07), L.rot[2]);
+    const m = merge, apart = 1 - m;
+    rig.rotation.set(L.rot[0], L.rot[1] + (reduced ? 0 : Math.sin(t * 0.22) * 0.07) - m * 0.35, L.rot[2]);
+    rig.scale.setScalar(1 + m * 0.22);
     for (const it of items) {
-      const bob = reduced ? 0 : Math.sin(t * 0.8 + it.i * 1.7) * 0.07;
-      const lift = it.on * 0.14;
+      const bob = reduced ? 0 : Math.sin(t * 0.8 + it.i * 1.7) * 0.07 * apart;
+      const lift = it.on * 0.14 * apart;
       if (layout === 'up') it.holder.position.set(it.base.x + lift * 0.6, it.base.y * sp + bob, it.base.z);
       else it.holder.position.set(it.base.x, it.base.y + bob + lift, it.base.z * sp);
-      it.holder.rotation.z = reduced ? 0 : Math.sin(t * 0.55 + it.i * 1.2) * 0.03;
+      it.holder.position.multiplyScalar(apart);   // merged: every part back at the shared origin, as in a real tooth
+      it.holder.rotation.z = reduced ? 0 : Math.sin(t * 0.55 + it.i * 1.2) * 0.03 * apart;
+      const inner = 1 - m * 0.07 * it.i;   // inner layers slim a little so they stay hidden inside the outer one
+      it.holder.scale.set(inner, 1, inner);
+      it.obj.visible = !(it.i === items.length - 1 && it.i > 0 && m > 0.96);   // innermost layer: sealed inside once joined
     }
   }
 
@@ -73,8 +80,10 @@ export async function createLayersScene(canvas, order, { layout = 'side', accent
     width = canvas.clientWidth || 1; height = canvas.clientHeight || 1;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // Fit everything, measured at rest
+    // Fit everything, measured at rest and apart
+    const keep = merge; merge = 0;
     layoutAt(0, 1);
+    merge = keep;
     rig.updateMatrixWorld(true);
     box.makeEmpty(); items.forEach((it) => box.expandByObject(it.obj));   // the parts only, not their glow
     box.getSize(size); box.getCenter(center);
@@ -90,12 +99,14 @@ export async function createLayersScene(canvas, order, { layout = 'side', accent
 
   function render(t) {
     spread += (spreadTarget - spread) * 0.06;
+    merge += (mergeTarget - merge) * 0.07;
     for (const it of items) it.on += ((it.i === active ? 1 : 0) - it.on) * 0.07;
     layoutAt(t, spread);
     const pulse = 0.82 + 0.18 * Math.sin(t * 2.2);
     for (const it of items) {
-      for (const m of it.lit) if (m.emissiveIntensity !== undefined) m.emissiveIntensity = it.on * 0.9 * pulse;
-      it.halo.material.opacity = it.on * pulse;
+      const show = it.on * pulse * (1 - merge);
+      for (const m of it.lit) if (m.emissiveIntensity !== undefined) m.emissiveIntensity = show * 0.9;
+      it.halo.material.opacity = show;
     }
     renderer.render(scene, camera);
   }
@@ -103,6 +114,8 @@ export async function createLayersScene(canvas, order, { layout = 'side', accent
   return {
     setActive(n) { active = n; },
     setSpread(v) { spreadTarget = v; },
+    setMerge(v) { mergeTarget = v; },
+    merged() { return merge; },
     /** Screen points (CSS px inside the canvas) for each label: above a part ('side') or to its left ('up'). */
     anchors() {
       return items.map((it) => {

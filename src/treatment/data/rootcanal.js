@@ -10,6 +10,7 @@ export default {
   layers: {
     intro: 'Treats infection or inflammation inside a tooth, so you can keep your own tooth instead of losing it.',
     layout: 'side',
+    merge: true,   // after the last part, keep scrolling and the layers join into one tooth
     label: 'The layers of a tooth',
     hint: 'Scroll to look inside the tooth',
     parts: [

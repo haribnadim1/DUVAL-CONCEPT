@@ -25,6 +25,7 @@ body.pg--treat {
    Pinned exploded tooth
    ========================================================= */
 .ly__track { position: relative; height: 320vh; }
+.ly--merge .ly__track { height: 410vh; }   /* one more stage: the parts join */
 .ly__stage { position: sticky; top: var(--hdr); height: calc(100svh - var(--hdr)); min-height: 560px;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: clamp(18px, 3svh, 34px) 0 clamp(14px, 2.4svh, 24px); }
 
@@ -162,6 +163,7 @@ body.pg--treat {
 @media (max-width: 760px) {
   body.pg--treat { --hdr: 66px; }
   .ly__track { height: 300vh; }
+  .ly--merge .ly__track { height: 380vh; }
   .ly__stage { min-height: 0; padding-top: 14px; }
   .ly__top { gap: 8px 12px; }
   .ly__title { font-size: 44px; }

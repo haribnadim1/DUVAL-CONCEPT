@@ -32,6 +32,7 @@ export async function initLayers(root) {
   const bars = tabs.map((t) => t.querySelector('.ly-tab__bar i'));
   const order = root.dataset.layers.split(',');
   const n = order.length;
+  const merges = root.hasAttribute('data-merge');   // one extra scroll stage: the parts join into one tooth
   let active = -1, scene = null;
 
   const progress = () => {
@@ -48,16 +49,17 @@ export async function initLayers(root) {
   }
 
   function onScroll() {
-    const seg = progress() * n;
+    const seg = progress() * (merges ? n + 1 : n);
     setActive(Math.min(n - 1, Math.floor(seg)));
     bars.forEach((b, k) => { b.style.transform = `scaleX(${clamp(seg - k).toFixed(3)})`; });
     scene?.setSpread(1 + 0.1 * Math.sin(Math.PI * clamp(seg - active)));
+    if (merges) { const m = clamp((seg - n) / 0.75); scene?.setMerge(m * m * (3 - 2 * m)); }
   }
 
   tabs.forEach((t, k) => t.addEventListener('click', () => {
     const top = track.getBoundingClientRect().top + window.scrollY;
     const range = track.offsetHeight - stage.clientHeight;
-    window.scrollTo({ top: top + range * ((k + 0.5) / n), behavior: reduced() ? 'auto' : 'smooth' });
+    window.scrollTo({ top: top + range * ((k + 0.5) / (merges ? n + 1 : n)), behavior: reduced() ? 'auto' : 'smooth' });
   }));
 
   window.addEventListener('scroll', onScroll, { passive: true });
@@ -73,7 +75,8 @@ export async function initLayers(root) {
 
   runWhileVisible(canvas, scene, () => {
     const a = scene.anchors();
-    labels.forEach((l, k) => { l.style.transform = `translate3d(${a[k].x.toFixed(1)}px, ${a[k].y.toFixed(1)}px, 0)`; });
+    const fade = merges ? (1 - Math.min(1, scene.merged() * 2.5)).toFixed(3) : '';
+    labels.forEach((l, k) => { l.style.transform = `translate3d(${a[k].x.toFixed(1)}px, ${a[k].y.toFixed(1)}px, 0)`; l.style.opacity = fade; });
   });
 }
 

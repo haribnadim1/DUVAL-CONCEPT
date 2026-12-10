@@ -81,7 +81,7 @@ export const PARTS = {
   },
   pulp() {
     const m = mats.pulp();
-    return { obj: group(new THREE.Mesh(pulpGeometry(), m)), glow: [m] };
+    return { obj: group(new THREE.Mesh(pulpGeometry({ len: 1.05 }), m)), glow: [m] };   // canals end inside the dentin roots when the layers join
   },
   molarCavity() {
     const m = materials.enamel(), r = materials.root();
