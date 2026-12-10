@@ -79,7 +79,7 @@ a { color: inherit; }
   color: #f6f1e8; text-shadow: 0 1px 18px rgba(4, 16, 28, 0.45); }
 /* Soft curtain-blue shade hugging the headline block only; it fades with the text (hidden with the panel). */
 .w-intro::before { content: ''; position: absolute; z-index: -1; inset: -30px -34px -30px -14px; pointer-events: none; border-radius: 48px;
-  background: rgba(26, 76, 108, 0.7); filter: blur(26px); }   /* curtain mid-blue, even on every side of the text block */
+  background: rgba(26, 76, 108, 0.4); filter: blur(26px); }   /* curtain mid-blue, even on every side of the text block */
 .w-eyebrow { margin: 0 0 10px; font: 600 11px/1 var(--sans); letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold-d); }
 .w-intro .w-eyebrow { color: #e2cda6; }
 .w-intro h1 { margin: 0; font: 400 clamp(30px, 3.2vw, 48px)/1.02 var(--serif); letter-spacing: -0.01em; }
