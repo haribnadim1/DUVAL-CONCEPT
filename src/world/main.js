@@ -28,6 +28,8 @@ const params = new URLSearchParams(location.search);
 const INTRO = document.body.hasAttribute('data-intro');
 let opened = !INTRO;
 let introP = INTRO ? 0 : 1;
+// One full turn of the island as it comes out from behind the curtain (follows the curtain, then eases to rest).
+let spinP = INTRO ? 0 : 1;
 // Home distance fits the whole island on any screen shape (portrait phones need the camera further back).
 function homeDist() {
   const aspect = window.innerWidth / window.innerHeight;
@@ -256,7 +258,7 @@ for (const p of MAIN_PLACES) {
 // ---------- Fly-to ----------
 let fly = null;
 let active = null;
-const tmp = new THREE.Vector3();
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
 function cancelFly() { if (fly) { fly = null; controls.enabled = true; } }
 
@@ -480,6 +482,7 @@ function apply(v) {
 }
 /** Go to a view (pushes a history entry on the main site). */
 function go(v, { replace = false } = {}) {
+  if (spinP < 1 && v !== 'island') { spinP = 1; world.rotation.y = 0; }   // places are placed for the island at rest
   if (!v || (v === view && !replace)) { closeMenu(); return; }
   view = v;
   apply(v);
@@ -694,6 +697,12 @@ function frame() {
     const k = 1 - (1 - introP) ** 3;
     camera.position.setLength(THREE.MathUtils.lerp(introFar(), homeDist(), k));
   }
+  if (spinP < 1) {
+    if (reduced) spinP = 1;
+    else spinP += ((opened ? 1 : introP) - spinP) * Math.min(1, dt * 1.6);
+    if (spinP > 0.9995) spinP = 1;
+    world.rotation.y = -Math.PI * 2 * (1 - spinP);
+  }
 
   stepFly(dt);
   if (!fly) controls.update(dt);
@@ -733,7 +742,7 @@ function frame() {
   const phone = innerWidth <= 900;
   for (const p of PLACES) {
     tmp.copy(p.dir).multiplyScalar(R + p.ground + 1.15).applyMatrix4(world.matrixWorld);
-    const facing = p.dir.dot(camDir);
+    const facing = tmp2.copy(p.dir).applyQuaternion(world.quaternion).dot(camDir);
     tmp.project(camera);
     const x = (tmp.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-tmp.y * 0.5 + 0.5) * window.innerHeight;
@@ -770,6 +779,7 @@ const api = {
   open() {
     if (opened) return;
     opened = true;
+    try { localStorage.setItem('duval-seen', '1'); } catch (e) {}   // next visit opens straight on the island
     camera.position.setLength(homeDist());
     controls.enabled = true;
     document.documentElement.classList.add('is-open');

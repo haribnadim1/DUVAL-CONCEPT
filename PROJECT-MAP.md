@@ -6,7 +6,7 @@ Read this first in a new session. It says what the site is, where everything liv
 
 Website concept for **Duval Digital Smile Design Polyclinic**, 252 Jumeira Street, Dubai (a dental clinic: veneers, smile design).
 
-- **Home** is a 3D experience: a loading screen (blue, nav on top, a huge "Dr. Duval" wordmark behind a big 3D molar, Enter bottom right), then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). After the curtain the camera stays on the whole island (labels and headline in view, `homeDist()` in `src/world/main.js`). Clicking a building flies the camera there and opens a side panel.
+- **Home** is a 3D experience: a loading screen (blue, nav on top, a huge "Dr. Duval" wordmark behind a big 3D molar, Enter bottom right), then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). As the curtain opens the island makes one full turn (`spinP` in `src/world/main.js`). After the curtain the camera stays on the whole island (labels and headline in view, `homeDist()` in `src/world/main.js`). Clicking a building flies the camera there and opens a side panel.
 - Each panel has a bronze-gold **"View more"** (`.panel__more`), which goes to a normal full page at `/info/<slug>/`.
 
 **Stack**
@@ -56,7 +56,7 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 ### Home: loader, curtain, island
 | File | Does |
 |---|---|
-| `index.html` | Loader markup, intro text, island UI. An inline script adds `html.is-return` when you come back from an `/info/` page, so you skip the loader and curtain. |
+| `index.html` | Loader markup, intro text, island UI. An inline script adds `html.is-return` when you come back from an `/info/` page or have seen the intro before (`localStorage` `duval-seen`, set when the curtain opens), so you skip the loader and curtain. Add `?intro` to the address to see them again. |
 | `src/main.js` | Home flow: loader -> Enter -> curtain -> scroll opens it -> island. Wheel, touch and key input. `?p=0..1` freezes the curtain for screenshots. |
 | `src/loader.js` + `src/loading.js` | Loading count. The count runs on a calm, time-based curve (about 5 s) but never reaches 100 until real loading is done (`loading.js` steps). |
 | `src/glass-tooth.js` | 3D molar on the loading screen (marching cubes SDF): a molar with four slim straight roots (front pair and back pair), frosted blue with a pink rim. Transparent canvas; the background and wordmark are HTML in `index.html`. |

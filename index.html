@@ -51,8 +51,12 @@
       .ld__word { top: 21vh; font-size: 23vw; } .ld__foot { right: auto; left: 50%; transform: translateX(-50%); bottom: 5vh; justify-items: center; } }
   </style>
   <script>
-    // Arrived from one of the info pages ("Back to the island"): skip the loading count and the curtain.
-    try { var r = new URL(document.referrer); if (r.origin === location.origin && r.pathname.indexOf('/info/') === 0) document.documentElement.classList.add('is-return'); } catch (e) {}
+    // Back from an info page, or seen the intro before (any earlier visit): skip the loading count and the curtain.
+    // Add ?intro to the address to see the loader and curtain again.
+    try {
+      var r = document.referrer ? new URL(document.referrer) : null, seen = localStorage.getItem('duval-seen');
+      if (!/[?&]intro\b/.test(location.search) && (seen || (r && r.origin === location.origin && r.pathname.indexOf('/info/') === 0))) document.documentElement.classList.add('is-return');
+    } catch (e) {}
   </script>
 </head>
 <body data-intro>
