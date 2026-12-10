@@ -25,9 +25,10 @@
   opacity: calc(1 - var(--open, 0) * 1.6); }
 .intro__brand { color: var(--gold); display: inline-flex; }
 .intro__brand svg { width: 84px; height: auto; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)); }
-.intro__cta { font-size: 12.5px; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; text-decoration: none; color: var(--gold-l);
-  padding: 16px 24px; border: 1px solid rgba(217, 196, 160, 0.75); background: rgba(6, 18, 31, 0.25); backdrop-filter: blur(6px); transition: box-shadow 0.4s, border-color 0.4s; }
-.intro__cta:hover { border-color: var(--gold-l); box-shadow: 0 0 0 4px rgba(217, 196, 160, 0.12); }
+.intro__cta { font-size: 12.5px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; text-decoration: none; color: #1c1408;
+  padding: 15px 22px; border-radius: 2px; background: var(--gold-text);   /* bronze gold, same metal as the "Dr. Duval" lettering */
+  box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.6), 0 6px 20px rgba(0, 0, 0, 0.35); transition: filter 0.25s, box-shadow 0.25s; }
+.intro__cta:hover { filter: brightness(1.08); box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.7), 0 0 0 4px rgba(217, 196, 160, 0.18), 0 8px 24px rgba(0, 0, 0, 0.4); }
 
 /* Title on the curtain */
 .intro__title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; padding-bottom: 4vh; }

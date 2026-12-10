@@ -33,7 +33,7 @@ function homeDist() {
   const aspect = window.innerWidth / window.innerHeight;
   const halfV = THREE.MathUtils.degToRad(16);
   const fitW = 11.6 / (Math.tan(halfV) * aspect * 0.94);
-  return Math.max(42, fitW);
+  return Math.max(53, fitW);   // overview: the island about 70% of the screen height, so the headline and labels sit clear of it
 }
 const introFar = () => homeDist() * 2.1;
 
@@ -773,8 +773,9 @@ const api = {
     camera.position.setLength(homeDist());
     controls.enabled = true;
     document.documentElement.classList.add('is-open');
-    // After a moment on the whole island, glide down to the real facade (or straight to a shared link).
-    setTimeout(() => { if (!active && !fly) go(initialView, { replace: true }); }, initialView === 'home' ? 260 : 120);
+    // Stay on the whole island (labels and headline in view). A shared link (/ceramic-veneers/ ...) still flies to its place.
+    const first = initialView === 'home' ? 'island' : initialView;
+    setTimeout(() => { if (!active && !fly) go(first, { replace: true }); }, 120);
     perfFrom = performance.now() + 3500;   // judge the frame rate only once things have settled
   },
   focusHome,
