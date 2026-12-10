@@ -2,6 +2,7 @@
 import '@fontsource/cormorant-garamond/400.css';
 import '@fontsource/cormorant-garamond/400-italic.css';
 import '@fontsource-variable/albert-sans/index.css';
+import '@fontsource-variable/schibsted-grotesk/wght.css'; // treatment pages (only downloaded where used)
 import './page.css';
 import '../reviews/room.css';
 import '../visit/visit.css';
@@ -58,7 +59,10 @@ if (visit) import('../visit/visit-map.js').then(({ initVisitMap }) => initVisitM
 
 // Layers section (treatment pages with a data file, e.g. ceramic veneers).
 const layers = document.querySelector('[data-layers]');
-if (layers) import('../treatment/layers.js').then(({ initLayers }) => initLayers(layers));
+const smile = document.querySelector('[data-smile]');
+if (layers || smile) {
+  import('../treatment/layers.js').then(({ initLayers, initSmile }) => { if (layers) initLayers(layers); if (smile) initSmile(smile); });
+}
 
 // Reviews lounge (only on the reviews page).
 const room = document.querySelector('[data-room]');
