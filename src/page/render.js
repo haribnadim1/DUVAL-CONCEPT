@@ -63,28 +63,7 @@ const BLOCKS = {
     </a></li>`).join('')}</ol>
   </section>`,
 
-  contact: () => `<section class="pg-section vm" data-visit-map>
-    <div class="vm__track">
-      <div class="vm__stage">
-        <div class="vm__map" role="img" aria-label="Map: Duval Clinic on Jumeira Street, near Jumeirah Fishing Harbour, with the route along Jumeira Street to the door"></div>
-        <div class="vm__art" aria-hidden="true"></div>
-        <p class="vm__chip" aria-hidden="true">Duval Clinic</p>
-        <p class="vm__hint" aria-hidden="true">Scroll to fly in</p>
-        <div class="vm__card">
-          <p class="pg-eyebrow">Find us</p>
-          <h2>252 Jumeira Street</h2>
-          <p class="vm__near">Near Jumeirah Fishing Harbour, Dubai.</p>
-          <p class="vm__open" data-open></p>
-          <div class="vm__go">
-            <a class="btn btn--dark" href="${VISIT.google}" target="_blank" rel="noopener">Google Maps</a>
-            <a class="btn btn--ghost" href="${VISIT.apple}" target="_blank" rel="noopener">Apple Maps</a>
-            <a class="btn btn--ghost" href="${VISIT.waze}" target="_blank" rel="noopener">Waze</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="pg-section">
+  contact: () => `<section class="pg-section">
     <dl class="pg-facts">
       <dt>Visit</dt><dd>${esc(CLINIC.address)}<br /><a class="link" href="${mapsUrl}" target="_blank" rel="noopener">Open in Google Maps</a></dd>
       <dt>Call</dt><dd><a href="${telLink()}">${esc(CLINIC.phoneDisplay)}</a></dd>
@@ -146,6 +125,7 @@ export function renderPage(id) {
 /** Header, main and footer for one place. The build writes these into page.html; dev renders them in the browser. */
 export function renderShell(id) {
   if (CONTENT[id].kind === 'reviews') return roomShell(id);
+  if (CONTENT[id].kind === 'contact') return mapShell(id);
   return { header: header(id), main: renderPage(id), footer: renderFooter() };
 }
 
@@ -157,6 +137,36 @@ function roomShell(id) {
     <a class="rm-glass rm-book" href="${waLink()}" target="_blank" rel="noopener">Book<span class="pg-long">&nbsp;on WhatsApp</span></a>
   </div>`;
   return { header: '', main: roomMarkup({ full: true, top }), footer: '', bodyClass: 'pg--room' };
+}
+
+/** The contact page is only the "Find us" map, full screen: scroll from the drawing of Dubai to the clinic door. */
+function mapShell(id) {
+  const main = `<div class="rm-top vm-top">
+    <a class="rm-glass rm-back" href="${pathFor(id)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" /></svg>Back to the island</a>
+    <a class="rm-logo" href="/" aria-label="Duval Clinic, home">${LOGO}</a>
+    <a class="rm-glass rm-book" href="${waLink()}" target="_blank" rel="noopener">Book<span class="pg-long">&nbsp;on WhatsApp</span></a>
+  </div>
+  <section class="vm vm--full" data-visit-map>
+    <div class="vm__track">
+      <div class="vm__stage">
+        <div class="vm__map" role="img" aria-label="Map: Duval Clinic on Jumeira Street, near Jumeirah Fishing Harbour, with the route along Jumeira Street to the door"></div>
+        <div class="vm__art" aria-hidden="true"></div>
+        <p class="vm__chip" aria-hidden="true">Duval Clinic</p>
+        <p class="vm__hint" aria-hidden="true">Scroll to fly in</p>
+        <div class="vm__card">
+          <h1 class="vm__title">252 Jumeira Street, Dubai</h1>
+          <p class="vm__open" data-open></p>
+          <div class="vm__go">
+            <a class="btn btn--dark" href="${VISIT.google}" target="_blank" rel="noopener">Google Maps</a>
+            <a class="btn btn--ghost" href="${VISIT.apple}" target="_blank" rel="noopener">Apple Maps</a>
+            <a class="btn btn--ghost" href="${VISIT.waze}" target="_blank" rel="noopener">Waze</a>
+          </div>
+          <p class="vm__more"><a href="${telLink()}">${esc(CLINIC.phoneDisplay)}</a><a href="${waLink()}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:${CLINIC.email}">Email</a></p>
+        </div>
+      </div>
+    </div>
+  </section>`;
+  return { header: '', main, footer: '', bodyClass: 'pg--map' };
 }
 
 /** Site footer (same on every page). */
