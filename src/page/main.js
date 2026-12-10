@@ -5,6 +5,7 @@ import '@fontsource-variable/albert-sans/index.css';
 import './page.css';
 import '../reviews/room.css';
 import '../visit/visit.css';
+import '../treatment/treatment.css';
 
 import { idFromPath } from '../routes.js';
 import { renderShell, pageTitle } from './render.js';
@@ -28,7 +29,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
   }, { rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('.pg-section, .pg-steps').forEach((el) => { el.classList.add('pg-reveal'); io.observe(el); });
+  document.querySelectorAll('.pg-section, .pg-steps, .tp, .tp-cta').forEach((el) => { el.classList.add('pg-reveal'); io.observe(el); });
 }
 
 // "Back to the island". Info pages open in a new tab from the island, so the island is usually still open in the
@@ -54,6 +55,10 @@ document.querySelectorAll('.pg-back, .rm-back').forEach((a) => a.addEventListene
 // "Find us" map (only on the contact page).
 const visit = document.querySelector('[data-visit-map]');
 if (visit) import('../visit/visit-map.js').then(({ initVisitMap }) => initVisitMap(visit));
+
+// Layers section (treatment pages with a data file, e.g. ceramic veneers).
+const layers = document.querySelector('[data-layers]');
+if (layers) import('../treatment/layers.js').then(({ initLayers }) => initLayers(layers));
 
 // Reviews lounge (only on the reviews page).
 const room = document.querySelector('[data-room]');
