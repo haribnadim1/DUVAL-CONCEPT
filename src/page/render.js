@@ -7,6 +7,7 @@ import { CONTENT, MAIN_IDS, SERVICE_IDS, REVIEW_THEMES } from '../content.js';
 import { ROUTES, SITE, pathFor, pagePathFor } from '../routes.js';
 import { roomMarkup } from '../reviews/markup.js';
 import { TREATMENTS } from '../treatment/index.js';
+import { aboutMain } from '../about/markup.js';
 import { treatmentMain } from '../treatment/markup.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -128,6 +129,7 @@ export function renderPage(id) {
 export function renderShell(id) {
   if (CONTENT[id].kind === 'reviews') return roomShell(id);
   if (CONTENT[id].kind === 'contact') return mapShell(id);
+  if (id === 'clinic') return { header: header(id), main: aboutMain(), footer: renderFooter(), bodyClass: 'pg--about' };
   if (TREATMENTS[id]) return { header: header(id), main: treatmentMain(TREATMENTS[id], { after: prevNext(id) }), footer: renderFooter(), bodyClass: 'pg--treat' };
   return { header: header(id), main: renderPage(id), footer: renderFooter() };
 }

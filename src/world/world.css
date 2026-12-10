@@ -74,22 +74,7 @@ a { color: inherit; }
 .chip--svc .chip__dot { width: 12px; height: 12px; box-shadow: inset 0 0 0 3px var(--navy), inset 0 0 0 6px var(--gold); }
 .chip:hover, .chip.is-active { box-shadow: 0 0 0 2px var(--gold), 0 8px 24px rgba(11, 34, 54, 0.16); }
 
-/* Intro copy */
-.w-intro { position: fixed; z-index: 4; right: clamp(16px, 3vw, 44px); bottom: clamp(70px, 9vh, 110px); max-width: 420px; text-align: right; pointer-events: none; transition: opacity 0.5s, transform 0.5s; isolation: isolate;
-  color: #f6f1e8; text-shadow: 0 1px 18px rgba(4, 16, 28, 0.45); }
-/* Soft curtain-blue shade hugging the headline block only; it fades with the text (hidden with the panel). */
-.w-intro::before { content: ''; position: absolute; z-index: -1; inset: -30px -34px -30px -14px; pointer-events: none; border-radius: 48px;
-  background: rgba(26, 76, 108, 0.4); filter: blur(26px); }   /* curtain mid-blue, even on every side of the text block */
-.w-eyebrow { margin: 0 0 10px; font: 600 11px/1 var(--sans); letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold-d); }
-.w-intro .w-eyebrow { color: #e2cda6; }
-.w-intro h1 { margin: 0; font: 400 clamp(30px, 3.2vw, 48px)/1.02 var(--serif); letter-spacing: -0.01em; }
-.w-intro em { font-style: italic; color: #e2cda6; }
-.has-panel .w-intro { opacity: 0; transform: translateY(10px); }
 .has-panel .w-hint { opacity: 0; pointer-events: none; }
-.w-sub { margin: 14px 0 0 auto; max-width: 360px; font-size: 15px; line-height: 1.55; color: rgba(240, 246, 250, 0.88); }
-.w-cta { margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end; pointer-events: auto; opacity: 0; transform: translateY(8px); transition: opacity .5s, transform .5s; }
-.at-home .w-cta { opacity: 1; transform: none; }
-body:not(.at-home) .w-cta { display: none; }   /* off the facade view the buttons take no room, so the shade fits the text */
 .btn--ghost { background: rgba(255,255,255,.82); color: var(--ink); border: 0; cursor: pointer; backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgba(11,34,54,.14); }
 .btn--ghost:hover { box-shadow: inset 0 0 0 1px var(--gold-d); }
 
@@ -187,15 +172,6 @@ a.rv-videos:hover .rv-video img { transform: scale(1.05); }
   .w-nav .btn { margin-left: auto; padding: 14px 14px; }
   .w-menu { position: fixed; top: 76px; left: 14px; right: 14px; width: auto; max-height: calc(100dvh - 100px); transform-origin: top center; }
   #backLabel { max-width: 120px; }
-  .w-intro { left: 18px; right: 18px; top: 86px; bottom: auto; text-align: left; }
-  .w-intro::before { display: none; }   /* no shade on phones: the headline sits on the plain sky above the island */
-  .w-intro { color: var(--ink); text-shadow: none; }
-  .w-intro em { color: #8a6f48; }
-  .w-intro .w-eyebrow { color: var(--gold-d); }
-  .w-sub { color: var(--ink-2); }
-  .w-intro h1 { font-size: 30px; }
-  .w-sub { margin-left: 0; font-size: 14px; }
-  .w-cta { justify-content: flex-start; }
   .panel { top: auto; height: 56svh; bottom: calc(12px + env(safe-area-inset-bottom)); left: 12px; right: 12px; width: auto; transform: translateY(24px); padding: 26px 22px 22px; }
   .panel h2 { font-size: 32px; }
   .w-step { left: 50%; bottom: calc(56svh + 22px + env(safe-area-inset-bottom)); }

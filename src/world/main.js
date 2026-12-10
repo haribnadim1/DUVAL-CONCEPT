@@ -35,8 +35,7 @@ let phoneFit = null;
 function measurePhone() {
   const w = window.innerWidth, h = window.innerHeight;
   if (w > 900 || w / h >= 0.85) { phoneFit = null; return; }
-  const intro = document.querySelector('.w-intro');
-  const top = (intro ? intro.getBoundingClientRect().bottom : 220) + 12;
+  const top = 84;   // below the top bar
   const bottom = h - 74;
   const r = Math.max(110, Math.min(w * 0.46, (bottom - top) / 2));
   phoneFit = { d: (11.6 * h * 0.5) / (r * Math.tan(THREE.MathUtils.degToRad(16))), offset: (top + bottom) / 2 - h / 2 };

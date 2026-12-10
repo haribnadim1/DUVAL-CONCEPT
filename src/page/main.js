@@ -7,6 +7,7 @@ import './page.css';
 import '../reviews/room.css';
 import '../visit/visit.css';
 import '../treatment/treatment.css';
+import '../about/about.css';
 
 import { idFromPath } from '../routes.js';
 import { renderShell, pageTitle } from './render.js';
@@ -63,6 +64,10 @@ const story = document.querySelector('[data-story]');
 if (layers || story) {
   import('../treatment/layers.js').then(({ initLayers, initStory }) => { if (layers) initLayers(layers); if (story) initStory(story); });
 }
+
+// About the clinic and team.
+const about = document.querySelector('[data-about]');
+if (about) import('../about/about.js').then(({ initAbout }) => initAbout(about));
 
 // Reviews lounge (only on the reviews page).
 const room = document.querySelector('[data-room]');
