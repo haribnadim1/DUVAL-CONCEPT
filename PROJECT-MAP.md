@@ -6,7 +6,7 @@ Read this first in a new session. It says what the site is, where everything liv
 
 Website concept for **Duval Digital Smile Design Polyclinic**, 252 Jumeira Street, Dubai (a dental clinic: veneers, smile design).
 
-- **Home** is a 3D experience: a loading screen (blue, nav on top, a huge "Dr. Duval" wordmark behind a big 3D molar, Enter bottom right), then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). After the curtain the camera stays on the whole island (labels in view, `homeDist()` in `src/world/main.js`); there is no visible headline (only a hidden h1). On phones `measurePhone()` sizes the island to the space below the top bar and shifts it there with a camera view offset; labels are kept inside the screen. A returning visitor opening a place address (`/about/` ...) lands on the island unless they came from a View-more page. Clicking a building flies the camera there and opens a side panel.
+- **Home** is a 3D experience: a loading screen (blue, nav on top, a huge "Dr. Duval" wordmark behind a big 3D molar, Enter bottom right), then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). After the curtain the camera stays on the whole island (labels in view, `homeDist()` in `src/world/main.js`); there is no visible headline (only a hidden h1). On phones `measurePhone()` sizes the island to the space below the top bar and shifts it there with a camera view offset; labels are kept inside the screen. Opening any address starts on the island; only "Back to the island" from a View-more page returns to its place. The address bar stays on `/` while exploring (history entries still work for Back). Clicking a building flies the camera there and opens a side panel.
 - Each panel has a bronze-gold **"View more"** (`.panel__more`), which goes to a normal full page at `/info/<slug>/`.
 
 **Stack**
@@ -33,7 +33,7 @@ npx wrangler deploy  # publish dist/ to Cloudflare
 | Address | What | Source |
 |---|---|---|
 | `/` | Island home with loader and curtain | `index.html` -> `src/main.js` |
-| `/<slug>/` (e.g. `/ceramic-veneers/`) | Same island, flies straight to that place | Copy of `index.html` with its own title |
+| `/<slug>/` (e.g. `/ceramic-veneers/`) | Same island; flies to that place only when arriving from its `/info/` page ("Back to the island"), otherwise opens on the island | Copy of `index.html` with its own title |
 | `/info/<slug>/` | Full page for that place, pre-rendered HTML | `page.html` -> `src/page/main.js`, markup from `src/page/render.js` |
 | `/world.html` | The island alone, without loader or curtain (for testing) | `world.html` -> `src/world/main.js` |
 | `/404.html` | Unknown address: island home | |

@@ -16,7 +16,7 @@ import { HOUSES, HOUSE_SCALE } from './houses.js';
 import { bake } from './bake.js';
 import { LOAD } from '../loading.js';
 import { REVIEW_VIDEOS } from '../reviews/videos.js';
-import { idFromPath, pathFor, pagePathFor, titleFor } from '../routes.js';
+import { idFromPath, pagePathFor, titleFor } from '../routes.js';
 
 LOAD.code.done();
 document.fonts.ready.then(() => LOAD.fonts.done());
@@ -482,14 +482,13 @@ let depth = 0;
 // Info pages ask whether the island is still open in another tab (see "Back to the island" in src/page/main.js).
 if ('BroadcastChannel' in window) { const ch = new BroadcastChannel('duval'); ch.onmessage = (m) => { if (m.data === 'island?') ch.postMessage('island!'); }; }
 
-// A place address (/about/ ...) flies there for a first visit (a shared link) and for "Back to the island" from a
-// View-more page. A returning visitor opening the site (phone reopening the tab, address bar autocomplete) lands
-// on the island instead of whichever place they last looked at.
+// Opening the site always starts on the whole island. Only "Back to the island" from a View-more page returns to
+// its place. The address bar stays on / while exploring, so a phone reopening the tab or autocompleting the
+// address never drops the visitor into whichever place they looked at last.
 const fromInfo = (() => { try { const r = new URL(document.referrer); return r.origin === location.origin && r.pathname.startsWith('/info/'); } catch (e) { return false; } })();
-const seenBefore = (() => { try { return !!localStorage.getItem('duval-seen'); } catch (e) { return false; } })();
 const asked = ROUTED ? idFromPath() : params.get('place');
-const initialView = (ROUTED && seenBefore && !fromInfo ? null : asked) ?? 'home';
-if (ROUTED) history.replaceState({ v: initialView, depth: 0 }, '', pathFor(byId[initialView] ? initialView : null) + location.search);
+const initialView = (ROUTED && !fromInfo ? null : asked) ?? 'home';
+if (ROUTED) history.replaceState({ v: initialView, depth: 0 }, '', '/' + location.search);
 const viewName = (v) => (v === 'home' ? 'Home' : v === 'island' ? 'Island' : byId[v]?.sub ?? 'Back');
 const parentOf = (v) => (v === 'home' ? null : v === 'island' ? 'home' : byId[v]?.parent ?? 'island');
 
@@ -504,7 +503,7 @@ function go(v, { replace = false } = {}) {
   view = v;
   apply(v);
   if (ROUTED) {
-    const url = pathFor(byId[v] ? v : null);
+    const url = '/';
     if (replace) { stack[depth] = v; history.replaceState({ v, depth }, '', url + (depth === 0 ? location.search : '')); }
     else { stack = stack.slice(0, depth + 1); depth++; stack[depth] = v; history.pushState({ v, depth }, '', url); }
     document.title = titleFor(byId[v] ? v : null);
@@ -512,6 +511,8 @@ function go(v, { replace = false } = {}) {
   closeMenu();
   updateBack();
 }
+// Page brought back from the browser's memory (phone reopening the tab): start again on the island.
+window.addEventListener('pageshow', (e) => { if (e.persisted && opened && view !== 'island') go('island', { replace: true }); });
 window.addEventListener('popstate', (e) => {
   const v = e.state?.v ?? idFromPath() ?? 'home';
   depth = e.state?.depth ?? 0;
