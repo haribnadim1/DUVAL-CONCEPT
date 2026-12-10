@@ -1,0 +1,50 @@
+/* "Find us" map on the Contact page (src/visit/visit-map.js) */
+.vm { position: relative; padding: clamp(20px, 3vw, 32px) 0; }
+.vm__map { position: relative; height: clamp(460px, 72vh, 720px); border-radius: 24px; overflow: hidden; isolation: isolate;
+  /* Until the map is in (or if it cannot start): the real facade */
+  background: #e9ecea url('/visit/facade.jpg') center / cover no-repeat;
+  box-shadow: 0 30px 80px rgba(11, 34, 54, 0.14), 0 0 0 1px var(--line); }
+.vm__map::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; border-radius: inherit;
+  background: radial-gradient(130% 100% at 50% 40%, transparent 60%, rgba(238, 243, 242, 0.55) 100%); }
+.vm__map .maplibregl-canvas { outline: none; }
+.vm__map .maplibregl-ctrl-group { border-radius: 12px; box-shadow: 0 6px 20px rgba(11, 34, 54, 0.12); }
+.vm__map .maplibregl-ctrl-attrib { font-size: 10px; }
+.vm__map .maplibregl-cooperative-gesture-screen { font: 500 15px/1.4 var(--sans); background: rgba(11, 34, 54, 0.55); }
+
+.vm__card { position: absolute; z-index: 3; left: clamp(14px, 2.4vw, 32px); bottom: calc(clamp(20px, 3vw, 32px) + clamp(14px, 2.4vw, 32px));
+  width: min(380px, calc(100% - 28px)); padding: 24px 24px 20px; border-radius: 18px; background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 24px 60px rgba(11, 34, 54, 0.16); }
+.vm__card .pg-eyebrow { margin-bottom: 10px; }
+.vm__card h2 { margin: 0 0 8px; font-size: clamp(28px, 3vw, 36px); }
+.vm__near { margin: 0 0 12px; color: var(--ink-2); font-size: 15px; }
+.vm__open { display: flex; align-items: center; gap: 9px; margin: 0 0 16px; font-size: 13.5px; font-weight: 600; min-height: 1em; }
+.vm__open:empty { display: none; }
+.vm__open::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--gold-d); box-shadow: 0 0 0 4px rgba(169, 140, 99, 0.2); }
+.vm__open.is-open::before { background: #2f9e6b; box-shadow: 0 0 0 4px rgba(47, 158, 107, 0.18); }
+.vm__go { display: flex; flex-wrap: wrap; gap: 8px; }
+.vm__go .btn { padding: 12px 15px; font-size: 13.5px; }
+
+/* Floating photo of the facade above the model */
+.vm-pin { pointer-events: none; }
+.vm-photo { position: relative; }
+.vm-photo { margin: 0; width: 156px; padding: 5px; border-radius: 14px; background: #fff; box-shadow: 0 18px 40px rgba(11, 34, 54, 0.22);
+  opacity: 0; translate: 0 10px; transition: opacity 0.7s var(--ease), translate 0.7s var(--ease); pointer-events: none; }
+.vm-photo.is-on { opacity: 1; translate: 0 0; animation: vm-float 5s ease-in-out 0.7s infinite; }
+.vm-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 9px; }
+.vm-photo figcaption { display: grid; gap: 2px; padding: 8px 4px 3px; }
+.vm-photo b { font: 400 18px/1.1 'Cormorant Garamond', Georgia, serif; color: var(--ink); }
+.vm-photo span { font-size: 11px; color: var(--ink-2); }
+/* stem down to the roof */
+.vm-photo::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 30px; background: linear-gradient(#b08d57, rgba(176, 141, 87, 0)); }
+@keyframes vm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+@media (max-width: 700px) {
+  .vm__map { height: 64vh; border-radius: 18px; }
+  .vm__card { position: relative; left: auto; bottom: auto; width: auto; margin: 12px 0 0; box-shadow: 0 0 0 1px var(--line); }
+  .vm-photo { width: 124px; padding: 4px; }
+  .vm__go { gap: 6px; }
+  .vm__go .btn { padding: 11px 12px; font-size: 13px; }
+  .vm-photo b { font-size: 15px; }
+  .vm-photo::after { height: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .vm-photo.is-on { animation: none; } }

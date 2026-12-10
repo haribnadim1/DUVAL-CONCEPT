@@ -18,6 +18,18 @@ export const CLINIC = {
   instagram: null,
 };
 
+// Where the clinic is, from its own Google Maps listing (share link sent by the client, December 2026).
+// Directories call the area "Jumeira First"; OpenStreetMap puts this spot in Jumeira 2. Ask the clinic which is right.
+export const VISIT = {
+  lat: 25.2096185,
+  lng: 55.2459646,
+  google: 'https://maps.app.goo.gl/aaUXVXpvFefXH4na7',
+  apple: 'https://maps.apple.com/?ll=25.2096185,55.2459646&q=Duval%20Clinic',
+  waze: 'https://waze.com/ul?ll=25.2096185,55.2459646&navigate=yes',
+  // Same as CLINIC.hours, for the "Open now" line. Days: 0 = Sunday ... 6 = Saturday. Dubai time.
+  hours: { days: [0, 1, 2, 3, 4, 5], from: 10, to: 18 },
+};
+
 export const waLink = (text = "Hello Duval Clinic, I'd like to book a consultation.") =>
   `https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent(text)}`;
 

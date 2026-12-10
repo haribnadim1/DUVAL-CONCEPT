@@ -4,6 +4,7 @@ import '@fontsource/cormorant-garamond/400-italic.css';
 import '@fontsource-variable/albert-sans/index.css';
 import './page.css';
 import '../reviews/room.css';
+import '../visit/visit.css';
 
 import { idFromPath } from '../routes.js';
 import { renderShell, pageTitle } from './render.js';
@@ -49,6 +50,10 @@ document.querySelectorAll('.pg-back, .rm-back').forEach((a) => a.addEventListene
   };
   ch.postMessage('island?');
 }));
+
+// "Find us" map (only on the contact page).
+const visit = document.querySelector('[data-visit-map]');
+if (visit) import('../visit/visit-map.js').then(({ initVisitMap }) => initVisitMap(visit));
 
 // Reviews lounge (only on the reviews page).
 const room = document.querySelector('[data-room]');

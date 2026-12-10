@@ -2,14 +2,14 @@
 // Pure functions: no DOM, no three.js. The build calls them to pre-render /info/<slug>/index.html,
 // and the browser calls them in dev. One template for every place; kind-specific blocks below.
 
-import { CLINIC, waLink, telLink } from '../config.js';
+import { CLINIC, VISIT, waLink, telLink } from '../config.js';
 import { CONTENT, MAIN_IDS, SERVICE_IDS, REVIEW_THEMES } from '../content.js';
 import { ROUTES, SITE, pathFor, pagePathFor } from '../routes.js';
 import { roomMarkup } from '../reviews/markup.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = '<i aria-hidden="true">&rarr;</i>';
-const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${CLINIC.name}, ${CLINIC.address}`)}`;
+const mapsUrl = VISIT.google;
 
 /** The group a place belongs to (for "previous / next"). */
 const groupOf = (id) => (CONTENT[id].kind === 'service' ? SERVICE_IDS : MAIN_IDS);
@@ -63,7 +63,21 @@ const BLOCKS = {
     </a></li>`).join('')}</ol>
   </section>`,
 
-  contact: () => `<section class="pg-section">
+  contact: () => `<section class="pg-section vm" data-visit-map>
+    <div class="vm__map" role="img" aria-label="Map: Duval Clinic on Jumeira Street, near Jumeirah Fishing Harbour, with the route along Jumeira Street to the door"></div>
+    <div class="vm__card">
+      <p class="pg-eyebrow">Find us</p>
+      <h2>252 Jumeira Street</h2>
+      <p class="vm__near">Near Jumeirah Fishing Harbour, Dubai.</p>
+      <p class="vm__open" data-open></p>
+      <div class="vm__go">
+        <a class="btn btn--dark" href="${VISIT.google}" target="_blank" rel="noopener">Google Maps</a>
+        <a class="btn btn--ghost" href="${VISIT.apple}" target="_blank" rel="noopener">Apple Maps</a>
+        <a class="btn btn--ghost" href="${VISIT.waze}" target="_blank" rel="noopener">Waze</a>
+      </div>
+    </div>
+  </section>
+  <section class="pg-section">
     <dl class="pg-facts">
       <dt>Visit</dt><dd>${esc(CLINIC.address)}<br /><a class="link" href="${mapsUrl}" target="_blank" rel="noopener">Open in Google Maps</a></dd>
       <dt>Call</dt><dd><a href="${telLink()}">${esc(CLINIC.phoneDisplay)}</a></dd>
