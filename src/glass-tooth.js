@@ -48,14 +48,11 @@ function toothSDF(x, y, z) {
   d = smin(d, sphere(x, y, z, -0.24, 0.52, 0.18, 0.23), 0.15);
   d = smin(d, sphere(x, y, z, 0.24, 0.52, 0.18, 0.23), 0.15);
   let roots = 1e9;
-  // Four roots: a front pair and a back pair, each broad at the neck, bowing out a little, then curving in to a rounded tip
+  // Four slim roots (front pair and back pair): each a plain straight taper to a rounded tip
   for (const [sx, sz, long] of [[-1, 1, 1], [1, 1, 1], [-1, -1, 0.92], [1, -1, 0.92]]) {
-    const x0 = sx * 0.25, z0 = sz * 0.19, x1 = sx * 0.33, z1 = sz * 0.28, x2 = sx * 0.29, z2 = sz * 0.25;
-    const upper = roundCone(x, y, z, x0, 0.0, z0, x1, -0.4 * long, z1, 0.19, 0.12);
-    const lower = roundCone(x, y, z, x1, -0.4 * long, z1, x2, -0.8 * long, z2, 0.12, 0.065);
-    roots = Math.min(roots, smin(upper, lower, 0.16));
+    roots = Math.min(roots, roundCone(x, y, z, sx * 0.25, 0.02, sz * 0.19, sx * 0.3, -0.76 * long, sz * 0.23, 0.125, 0.065));
   }
-  d = smin(d, roots, 0.3);
+  d = smin(d, roots, 0.12);
   const grooveA = capsule(x, y, z, -0.36, 0.69, 0, 0.36, 0.69, 0, 0.055);     // grooves on top
   const grooveB = capsule(x, y, z, 0, 0.69, -0.3, 0, 0.69, 0.3, 0.055);
   return smax(d, -smin(grooveA, grooveB, 0.05), 0.06);
