@@ -64,7 +64,7 @@ function fitSection(d) {
 }
 
 function voicesSection(d) {
-  const vids = REVIEW_VIDEOS.slice(0, 3).map((v) => `<span class="tp-vid"><img src="/reviews/v/${v.poster}" alt="" loading="lazy" width="270" height="480" /></span>`).join('');
+  const vids = [0, 2, 1].map((i) => REVIEW_VIDEOS[i]).map(   // left, front, right(v) => `<span class="tp-vid"><img src="/reviews/v/${v.poster}" alt="" loading="lazy" width="270" height="480" /></span>`).join('');
   return `<section class="tp tp-voices">
   <div>
     <h2 class="tp-h">${esc(d.voices.heading)}</h2>
