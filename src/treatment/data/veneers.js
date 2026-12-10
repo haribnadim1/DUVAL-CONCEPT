@@ -6,11 +6,14 @@ export default {
   id: 'veneers',
   title: 'Ceramic veneers',
   whatsapp: "Hello Duval Clinic, I'd like to ask about ceramic veneers.",
+  accent: '#e9a93a',   // glow colour for this page (3D and highlights)
 
   // The pinned 3D section at the top. One entry per part, in the order they separate (tooth, bond, veneer).
   // `part` picks what lights up in the 3D scene (see src/treatment/layers-scene.js).
   layers: {
     intro: 'Thin ceramic shells, bonded to the front of your teeth to change their shape, shade or length.',
+    layout: 'side',
+    label: 'The parts of a veneer',
     parts: [
       {
         part: 'tooth',
@@ -33,18 +36,19 @@ export default {
     ],
   },
 
-  // "How it works". Each step also sets the 3D smile (see STAGES in src/treatment/smile-scene.js):
+  // "How it works". The 3D story beside the steps is stories/veneers.js; one step per stage:
   // as-is, design (outline of the new teeth), prep, made (veneers in front), fitted, done.
   // TODO(clinic): confirm the steps.
   steps: {
     heading: 'How it works',
+    story: 'veneers',
     items: [
-      { stage: 'asis', title: 'Consultation', text: 'We look at your teeth and gums, talk about what you would like to change, and take photos and X-rays.' },
-      { stage: 'design', title: 'Design on screen', text: 'The new shape and length are planned digitally first, so you see them before anything is made.' },
-      { stage: 'prep', title: 'Preparing the teeth', text: 'Under local anaesthetic, a thin layer of enamel is reshaped where needed. Then your teeth are scanned or measured.' },
-      { stage: 'made', title: 'Making the veneers', text: 'Each veneer is made to the approved design, in the shade you chose.' },
-      { stage: 'fitted', title: 'Fitting', text: 'Checked for fit and colour, then bonded in place and polished.' },
-      { stage: 'done', title: 'Review', text: 'A follow-up visit to check your bite, your gums and how you are getting on.' },
+      { title: 'Consultation', text: 'We look at your teeth and gums, talk about what you would like to change, and take photos and X-rays.' },
+      { title: 'Design on screen', text: 'The new shape and length are planned digitally first, so you see them before anything is made.' },
+      { title: 'Preparing the teeth', text: 'Under local anaesthetic, a thin layer of enamel is reshaped where needed. Then your teeth are scanned or measured.' },
+      { title: 'Making the veneers', text: 'Each veneer is made to the approved design, in the shade you chose.' },
+      { title: 'Fitting', text: 'Checked for fit and colour, then bonded in place and polished.' },
+      { title: 'Review', text: 'A follow-up visit to check your bite, your gums and how you are getting on.' },
     ],
   },
 
@@ -61,6 +65,7 @@ export default {
       ],
     },
     note: 'If another treatment would suit you better, your dentist will say so.',
+    link: { label: 'About whitening', to: 'whitening' },
   },
 
   // Short themes from the clinic's Google reviews (see the brief). Themes, not quotes.

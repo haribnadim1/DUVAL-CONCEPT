@@ -59,9 +59,9 @@ if (visit) import('../visit/visit-map.js').then(({ initVisitMap }) => initVisitM
 
 // Layers section (treatment pages with a data file, e.g. ceramic veneers).
 const layers = document.querySelector('[data-layers]');
-const smile = document.querySelector('[data-smile]');
-if (layers || smile) {
-  import('../treatment/layers.js').then(({ initLayers, initSmile }) => { if (layers) initLayers(layers); if (smile) initSmile(smile); });
+const story = document.querySelector('[data-story]');
+if (layers || story) {
+  import('../treatment/layers.js').then(({ initLayers, initStory }) => { if (layers) initLayers(layers); if (story) initStory(story); });
 }
 
 // Reviews lounge (only on the reviews page).

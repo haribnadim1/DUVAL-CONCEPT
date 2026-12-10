@@ -51,7 +51,7 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 | `src/routes.js` | id -> path, title, description. `pathFor`, `pagePathFor`, `idFromPath`. |
 | `src/content.js` | Words for every place: island name, short label, panel title and body, kind (`place`, `hub`, `contact`, `reviews`, `service`). |
 | `src/reviews/videos.js` | The real patient review videos (files in `public/reviews/v/NN.mp4` and `.jpg`). |
-| `src/treatment/data/*.js` | Full content for a designed treatment page (only `veneers.js` so far). |
+| `src/treatment/data/*.js` | Full content for each designed treatment page (all 9 services). `shared.js` holds the review themes used on most pages. |
 
 ### Home: loader, curtain, island
 | File | Does |
@@ -76,7 +76,7 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 | File | Does |
 |---|---|
 | `src/page/render.js` | All page HTML as strings. `renderShell(id)` picks the layout: **reviews** -> `roomShell`, **contact** -> `mapShell`, has a `TREATMENTS` entry -> treatment page, otherwise the generic page (hero, body, blocks, coming soon, prev/next). Header, footer and logo live here. |
-| `src/page/main.js` | Page script: renders in dev, reveal on scroll, "Back to the island" (pings the island tab, else navigates). Loads modules **only if** their section exists: `[data-visit-map]`, `[data-layers]`, `[data-smile]`, `[data-room]`. |
+| `src/page/main.js` | Page script: renders in dev, reveal on scroll, "Back to the island" (pings the island tab, else navigates). Loads modules **only if** their section exists: `[data-visit-map]`, `[data-layers]`, `[data-story]`, `[data-room]`. |
 | `src/page/page.css` | Base tokens (colours, fonts) and the generic page. |
 | `src/reviews/*` | Reviews page: a full-screen "lounge" with a looping row of videos (CSS 3D, no library). |
 | `src/visit/*` | Contact page: full-screen map scroll story. An illustrated Dubai map (`public/visit/dubai-map*.webp`) hands over to a real recoloured MapLibre map, which tilts into 3D on the clinic with the clinic model, route and facade photo. |
@@ -85,13 +85,16 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 ### Treatment page system (`src/treatment/`)
 | File | Does |
 |---|---|
-| `index.js` | `TREATMENTS = { veneers }`. Register new data files here. |
-| `data/veneers.js` | Every word on the veneers page: layer parts, steps, fit, care, FAQ, CTA. |
-| `markup.js` | Pure HTML from a data file: pinned layers section, steps with 3D smile, fit lists, patient videos, care, FAQ, CTA. |
-| `layers.js` | Scroll controllers. `initLayers` picks the active part from scroll; `initSmile` turns which step is in view into the smile's progress. |
-| `layers-scene.js` | Exploded tooth (tooth, bond, veneer) laid out left to right. The active part glows gold; labels follow the parts. |
-| `smile-scene.js` | Six front teeth: natural -> gold design outline -> prepared -> veneers float in -> fitted -> done. |
-| `tooth-parts.js` | Shared 3D: smooth incisor crown, root, veneer/bond shells, materials, glow sprite, `studio()` (renderer + environment + lights). |
+| `index.js` | `TREATMENTS = { consultation, xray, veneers, ... }`. Register new data files here. |
+| `data/<id>.js` | Every word on one page plus its setup: `accent` (page colour), `layers.layout` (`side` or `up`), `layers.parts` (3D part names), `steps.story` (story file name). |
+| `markup.js` | Pure HTML from a data file: pinned layers section, steps with 3D story, fit lists, patient videos (if `voices`), care, FAQ, CTA. Wraps it all in `.tp-page` with `--glow` set to the accent. |
+| `layers.js` | Scroll controllers. `initLayers` picks the active part from scroll; `initStory` turns which step is in view into the story's progress. |
+| `layers-scene.js` | Exploded parts for the top section. `side` lays parts left to right (labels above), `up` stacks them (labels on the left). The active part glows in the accent colour. |
+| `parts.js` | `PARTS` registry: every part name a data file can use (tooth, bond, veneer, plaque, tartar, stain, enamelShell, dentinFront, molarCrown, molar, roots, dentin, pulp, molarCavity, filling, fillingBond, crownCap, cement, stump, abutment, implant, gum, bone). |
+| `anatomy.js` | Back-tooth (molar) shapes, roots, pulp, implant, abutment, bone, gum collar and socket, deposits, shade guide, and materials (incl. an X-ray look). |
+| `tooth-parts.js` | Front-tooth shapes (crown, root, shells), base materials, glow sprite, `studio()` (renderer + environment + lights). |
+| `story-scene.js` | Runs a step story: loads `stories/<name>.js`, fits the camera, eases progress. |
+| `stories/*.js` | One 3D story per treatment (consultation, xray, veneers, rootcanal, fillings, cleaning, whitening, implants, crowns). `kit.js` has shared pieces: front-tooth row, gum, molar, scan ring, light cone, sparkles, `ramp`/`bump` timing. Stage n should finish by step n. |
 | `treatment.css` | Treatment page styles. Font is **Schibsted Grotesk** (one family, no uppercase labels). |
 
 ### Other
@@ -100,33 +103,23 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 - `public/vendor/maplibre-6.21.0/`: vendored ESM build. It is loaded with `import('/vendor/...')` and Vite ignores it on purpose.
 - `scripts/prep-review-videos.sh`: turns raw videos into `public/reviews/v/NN.mp4` and `.jpg`.
 
-## 5. How to add a designed treatment page (e.g. root canal)
+## 5. How to add or change a designed treatment page
 
-1. Copy `src/treatment/data/veneers.js` to `data/rootcanal.js` and rewrite the words.
-2. Give `layers.parts` the parts to show (`part` names must exist in `layers-scene.js` `buildParts()`).
-3. Add any new 3D parts to `tooth-parts.js` and `layers-scene.js` (for example dentin and pulp for root canal; crown, abutment and screw for implants).
-4. Register the page in `src/treatment/index.js`: `export const TREATMENTS = { veneers, rootcanal };`
-5. `npm run build`. The page at `/info/root-canal-treatment/` now uses the treatment layout automatically.
-
-The smile steps use the stages `asis, design, prep, made, fitted, done`. For a different story, add a scene file and a controller like `initSmile`.
+1. Write `src/treatment/data/<id>.js` (copy a similar one). Set `accent`, `layers.layout`, `layers.parts` and `steps.story`.
+2. Part names must exist in `parts.js` `PARTS`. New parts go there, built from `anatomy.js` or `tooth-parts.js`.
+3. The steps story is `stories/<steps.story>.js`: export `default async function build({ scene, renderer, accent, reduced })` returning `{ view: { w, h, target, lift }, update(s, time) }`. `s` is the step as a number (0 = first step). Finish each stage by its step number so it is complete when that step is read.
+4. Register it in `src/treatment/index.js`.
+5. `npm run build`. The page at `/info/<slug>/` uses the treatment layout automatically.
 
 ## 6. Page status (December 2026)
 
-**Done:** Contact (map), Reviews (lounge), Ceramic veneers.
+**Done:** Contact (map), Reviews (lounge), all 9 treatment pages (consultation, X-ray, veneers, root canal, fillings, cleaning, whitening, implants, crowns).
 
 **Basic only:**
 - About
 - Smile design
 - Visiting from abroad
 - Treatments hub (a list)
-- Consultation
-- X-ray
-- Root canal
-- Fillings
-- Cleaning
-- Whitening
-- Implants
-- Crowns
 
 **Needs the clinic to confirm:**
 - Area name: "Jumeira First" or "Jumeira 2" (see `config.js`)
@@ -136,6 +129,7 @@ The smile steps use the stages `asis, design, prep, made, fitted, done`. For a d
 - Team names and titles
 - Microscope claim
 - Typical veneer visits and days
+- Treatment pages: whitening method, filling and crown materials, X-ray types, whether the plan and cost are given in writing (search `TODO(clinic)` in `src/treatment/data/`)
 - Review video details
 - The Contact page has no footer, so the DHA licence line is missing there
 

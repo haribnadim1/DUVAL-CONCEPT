@@ -12,7 +12,7 @@ body.pg--treat {
 }
 .pg--treat h1, .pg--treat h2, .pg--treat h3 { font-family: var(--face); text-wrap: balance; }
 .pg--treat .pg-main { padding-top: 0; }
-.pg--treat ::selection { background: rgba(233, 169, 58, 0.35); }
+.pg--treat ::selection { background: color-mix(in srgb, var(--glow) 35%, transparent); }
 :is(.ly, .sm, .tp, .tp-cta) svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Shared section heading */
@@ -47,10 +47,14 @@ body.pg--treat {
   font-size: 14px; font-weight: 550; background: rgba(255, 255, 255, 0.7); box-shadow: 0 0 0 1px var(--line); transition: background 0.4s, color 0.4s, box-shadow 0.4s; }
 .ly-label i { position: absolute; left: -0.5px; bottom: 6px; width: 1px; height: 40px; background: rgba(11, 34, 54, 0.3); transition: background 0.4s; }
 .ly-label i::after { content: ''; position: absolute; left: -3.5px; bottom: -7px; width: 8px; height: 8px; border-radius: 50%; background: var(--navy); transition: background 0.4s, box-shadow 0.4s; }
-.ly-label.is-on span { background: var(--navy); color: #fbe6bd; box-shadow: 0 10px 24px -10px rgba(11, 34, 54, 0.5); }
+.ly-label.is-on span { background: var(--navy); color: #fff; box-shadow: 0 10px 24px -10px rgba(11, 34, 54, 0.5); }
 .ly-label.is-on i { background: var(--glow); }
 .ly-label.is-on i::after { background: var(--glow); animation: ly-ping 2s ease-out infinite; }
-@keyframes ly-ping { 0% { box-shadow: 0 0 0 0 rgba(233, 169, 58, 0.55); } 100% { box-shadow: 0 0 0 12px rgba(233, 169, 58, 0); } }
+@keyframes ly-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--glow) 55%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+/* 'up' layout: parts stacked, labels on the left with a short line across */
+.ly--up .ly-label span { left: auto; right: 52px; bottom: auto; top: -16px; transform: none; }
+.ly--up .ly-label i { left: auto; right: 6px; bottom: auto; top: -0.5px; width: 44px; height: 1px; }
+.ly--up .ly-label i::after { left: auto; right: -7px; bottom: auto; top: -3.5px; }
 .no-3d .ly__labels { display: none; }
 
 /* Tabs */
@@ -188,3 +192,6 @@ body.pg--treat {
   .tp-vid, .sm-step { transition: none; }
   .ly-label.is-on i::after, .ly__hint svg { animation: none; }
 }
+
+/* Each page sets --glow on .tp-page (data file accent); the gold accents follow it */
+.tp-page { --gold: var(--glow); --gold-d: color-mix(in srgb, var(--glow) 70%, #10223a); }

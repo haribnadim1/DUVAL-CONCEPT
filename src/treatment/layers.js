@@ -1,6 +1,6 @@
 // Scroll controllers for treatment pages (markup in markup.js):
 //   initLayers: the pinned exploded tooth. Scroll position -> active part; the part glows, its label and tab light up.
-//   initSmile:  the six-tooth smile beside "How it works". Which step is in view -> the smile's progress.
+//   initStory:  the 3D story beside "How it works" (stories/*.js). Which step is in view -> the story's progress.
 // three.js loads only when one of these sections exists.
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -65,7 +65,7 @@ export async function initLayers(root) {
 
   try {
     const { createLayersScene } = await import('./layers-scene.js');
-    scene = await createLayersScene(canvas, order, { reduced: reduced() });
+    scene = await createLayersScene(canvas, order, { layout: root.dataset.layout, accent: root.dataset.accent, reduced: reduced() });
   } catch (err) { console.error(err); }
   if (!scene) { root.classList.add('no-3d'); return; }
   scene.setActive(active);
@@ -77,7 +77,7 @@ export async function initLayers(root) {
   });
 }
 
-export async function initSmile(root) {
+export async function initStory(root) {
   const canvas = root.querySelector('.sm__canvas');
   const steps = [...root.querySelectorAll('.sm-step')];
   let scene = null;
@@ -101,8 +101,8 @@ export async function initSmile(root) {
   onScroll();
 
   try {
-    const { createSmileScene } = await import('./smile-scene.js');
-    scene = await createSmileScene(canvas, { reduced: reduced() });
+    const { createStoryScene } = await import('./story-scene.js');
+    scene = await createStoryScene(canvas, root.dataset.story, { accent: root.dataset.accent, reduced: reduced() });
   } catch (err) { console.error(err); }
   if (!scene) { root.classList.add('no-3d'); return; }
   root.classList.add('is-3d');

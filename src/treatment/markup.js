@@ -16,14 +16,14 @@ const ICON = {
 
 /** The pinned exploded tooth: title row, 3D view with labels, and the tabs that explain each part. */
 function layersSection(d) {
-  const { parts, intro } = d.layers;
+  const { parts, intro, layout = 'side', label = 'The parts', hint = 'Scroll to take it apart' } = d.layers;
   const labels = parts.map((p, i) => `<li class="ly-label" data-i="${i}"><span>${esc(p.label)}</span><i></i></li>`).join('');
   const tabs = parts.map((p, i) => `<button class="ly-tab" type="button" data-i="${i}">
       <span class="ly-tab__bar"><i></i></span>
       <span class="ly-tab__n">${pad(i)}</span>
       <span class="ly-tab__body"><b>${esc(p.title)}</b><span>${esc(p.text)}</span></span>
     </button>`).join('');
-  return `<section class="ly" data-layers="${parts.map((p) => p.part).join(',')}" aria-label="The parts of a veneer">
+  return `<section class="ly ly--${layout}" data-layers="${parts.map((p) => p.part).join(',')}" data-layout="${layout}" data-accent="${d.accent}" aria-label="${esc(label)}">
   <div class="ly__track">
     <div class="ly__stage">
       <header class="ly__top">
@@ -33,18 +33,18 @@ function layersSection(d) {
       <div class="ly__view">
         <canvas class="ly__canvas" aria-hidden="true"></canvas>
         <ol class="ly__labels" aria-hidden="true">${labels}</ol>
-        <p class="ly__hint" aria-hidden="true">${ICON.down} Scroll to take it apart</p>
+        <p class="ly__hint" aria-hidden="true">${ICON.down} ${esc(hint)}</p>
       </div>
-      <nav class="ly__tabs" aria-label="Parts of a veneer">${tabs}</nav>
+      <nav class="ly__tabs" aria-label="${esc(label)}">${tabs}</nav>
     </div>
   </div>
 </section>`;
 }
 
-/** "How it works": the 3D smile stays in view while the steps scroll past it. */
+/** "How it works": the treatment's 3D story (stories/<name>.js) stays in view while the steps scroll past it. */
 function stepsSection(d) {
-  const items = d.steps.items.map((s, i) => `<li class="sm-step" data-stage="${s.stage}"><span class="sm-step__n">${pad(i)}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join('');
-  return `<section class="sm" id="how" data-smile>
+  const items = d.steps.items.map((s, i) => `<li class="sm-step"><span class="sm-step__n">${pad(i)}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join('');
+  return `<section class="sm" id="how" data-story="${d.steps.story ?? d.id}" data-accent="${d.accent}">
   <div class="sm__view"><canvas class="sm__canvas" aria-hidden="true"></canvas></div>
   <div class="sm__text">
     <h2 class="tp-h">${esc(d.steps.heading)}</h2>
@@ -59,7 +59,7 @@ function fitSection(d) {
   return `<section class="tp tp-fit">
   <h2 class="tp-h">${esc(fit.heading)}</h2>
   <div class="tp-fit__grid">${list(fit.good, 'check', 'is-good')}${list(fit.first, 'wait', 'is-first')}</div>
-  <p class="tp-note">${esc(fit.note)} <a class="link" href="${pagePathFor('whitening')}">About whitening</a></p>
+  ${fit.note ? `<p class="tp-note">${esc(fit.note)}${fit.link ? ` <a class="link" href="${pagePathFor(fit.link.to)}">${esc(fit.link.label)}</a>` : ''}</p>` : ''}
 </section>`;
 }
 
@@ -104,5 +104,6 @@ function ctaSection(d) {
 
 /** Everything inside <main> for a treatment page with a data file. */
 export function treatmentMain(d, { after = '' } = {}) {
-  return [layersSection(d), stepsSection(d), fitSection(d), voicesSection(d), careSection(d), faqSection(d), ctaSection(d), after].join('\n');
+  const sections = [layersSection(d), stepsSection(d), fitSection(d), d.voices && voicesSection(d), careSection(d), faqSection(d), ctaSection(d), after];
+  return `<div class="tp-page" style="--glow:${d.accent}">\n${sections.filter(Boolean).join('\n')}\n</div>`;
 }

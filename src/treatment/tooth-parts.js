@@ -147,17 +147,18 @@ export const materials = {
 };
 
 /** Soft round glow, drawn behind the lit part. */
-export function glowSprite() {
+export function glowSprite(color = '#f2b13d') {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d'), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  r.addColorStop(0, 'rgba(250,186,60,0.95)'); r.addColorStop(0.3, 'rgba(250,190,70,0.5)'); r.addColorStop(0.65, 'rgba(250,200,90,0.14)'); r.addColorStop(1, 'rgba(246,190,80,0)');
+  const { r: R, g: G, b: B } = new THREE.Color(color), rgb = `${Math.round(R * 255)},${Math.round(G * 255)},${Math.round(B * 255)}`;
+  r.addColorStop(0, `rgba(${rgb},0.95)`); r.addColorStop(0.3, `rgba(${rgb},0.5)`); r.addColorStop(0.65, `rgba(${rgb},0.14)`); r.addColorStop(1, `rgba(${rgb},0)`);
   g.fillStyle = r; g.fillRect(0, 0, 256, 256);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0 }));
   s.renderOrder = -1;
   return s;
 }
 
-/** Renderer + environment + lights shared by both scenes. */
+/** Renderer + environment + lights shared by all treatment scenes. */
 export async function studio(canvas) {
   const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
