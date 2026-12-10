@@ -165,6 +165,8 @@ export async function initVisitMap(root) {
   if (!stage || !holder) return;
 
   const canMap = webgl();
+  // Always begin at the top, on the drawing (browsers otherwise reopen the page where it was left, at the end).
+  if (!reduced) { history.scrollRestoration = 'manual'; window.scrollTo(0, 0); }
   if (reduced) root.classList.add('is-static');
 
   // --- The drawing ---
@@ -193,7 +195,7 @@ export async function initVisitMap(root) {
       ]);
     } catch (err) { console.error(err); return; }   // the drawing stays
     map = new ml.Map({
-      container: holder, style, center: MODEL.at, zoom: 15.2, pitch: 0, bearing: 0,
+      container: holder, style, center: MODEL.at, zoom: 14, pitch: 0, bearing: 0,
       maxBounds: [[55.15, 25.14], [55.34, 25.28]], maxZoom: 19.5, interactive: false,
       attributionControl: false, canvasContextAttributes: { antialias: true }, fadeDuration: 0,
     });
@@ -245,31 +247,44 @@ export async function initVisitMap(root) {
     const k = Math.max(W / art.w, H / art.h), bw = art.w * k, bh = art.h * k;
     // Map zoom at which one screen pixel matches one pixel of the drawing at scale 1.
     const zBase = Math.log2((40075016 * Math.cos((25.21 * Math.PI) / 180) / 512) * bw / (art.km * 1000));
-    const L = (END_ZOOM - zBase) * smooth(0.02, 0.92, p);
+    // Every bit of scroll zooms in by the same amount, from the whole drawing to the clinic door.
+    const L = (END_ZOOM - zBase) * clamp(p / 0.93);
 
     // Drawing: scale around the clinic, keeping its edges on screen until the clinic can sit in the middle.
-    const s = 2 ** Math.min(L, 3.4);
+    // It hands over early (while the clinic icon is still small) and speeds up as it fades, so it never looks like
+    // the camera pulls back when the real map, at true scale, takes over.
+    const sL = L <= 1.1 ? L : 1.1 + (L - 1.1) * 1.8;
+    const s = 2 ** Math.min(sL, 4);
     const x = clamp(W / 2 - art.at[0] * bw * s, W - bw * s, 0), y = clamp(H / 2 - art.at[1] * bh * s, H - bh * s, 0);
     img.style.width = `${bw}px`; img.style.height = `${bh}px`;
     img.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
-    const fade = mapReady ? smooth(2.0, 2.9, L) : 0;
+    const fade = mapReady ? smooth(1.1, 1.9, L) : 0;
     artEl.style.opacity = (1 - fade).toFixed(3);
     artEl.style.filter = fade > 0 ? `blur(${(fade * 6).toFixed(1)}px)` : '';
     artEl.style.visibility = fade >= 1 ? 'hidden' : '';
-    // "Duval Clinic" label on the drawing, over the clinic ring
-    const cx = x + art.at[0] * bw * s, cy = y + art.at[1] * bh * s;
-    chip.style.transform = `translate3d(${cx.toFixed(1)}px, ${(cy - 26 - 34 * Math.min(s, 3)).toFixed(1)}px, 0) translate(-50%, -100%)`;
-    chip.style.opacity = (1 - smooth(1.6, 2.4, L)).toFixed(3);
     root.style.setProperty('--hint', (1 - smooth(0, 0.04, p)).toFixed(3));
+    // "Duval Clinic" label: over the clinic ring on the drawing, then over the real clinic on the map, so the eye has
+    // one fixed point through the hand-off. It bows out when the 3D building rises.
+    let cx = x + art.at[0] * bw * s, cy = y + art.at[1] * bh * s;
+    let lift = 26 + 34 * Math.min(s, 2.4);
+    const placeChip = () => {
+      chip.style.transform = `translate3d(${cx.toFixed(1)}px, ${(cy - lift).toFixed(1)}px, 0) translate(-50%, -100%)`;
+      chip.style.opacity = (1 - smooth(3.4, 4.2, L)).toFixed(3);
+    };
 
-    if (!mapReady) return;
+    if (!mapReady) { placeChip(); return; }
     const tilt = smooth(3.0, 5.4, L), turn = smooth(3.3, 5.9, L), frame = smooth(3.4, 5.9, L);
     map.jumpTo({
       center: MODEL.at, zoom: zBase + L, pitch: 62 * tilt, bearing: (VIEW.bearing - 360) * turn,
       padding: { top: FRAME.top * frame, left: FRAME.left * frame, right: 0, bottom: 0 },
     });
+    if (fade > 0) {
+      const q = map.project(MODEL.at);
+      cx = lerp(cx, q.x, fade); cy = lerp(cy, q.y, fade); lift = lerp(lift, 18, fade);
+    }
+    placeChip();
     // Labels only once the drawing has gone
-    const wantLabels = L > 3.2;
+    const wantLabels = L > 2.4;
     if (wantLabels !== labels) {
       labels = wantLabels;
       for (const l of map.getStyle().layers) if (l.type === 'symbol') map.setLayoutProperty(l.id, 'visibility', labels ? 'visible' : 'none');
