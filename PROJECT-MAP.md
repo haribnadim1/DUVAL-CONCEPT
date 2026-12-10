@@ -124,7 +124,6 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 **Needs the clinic to confirm:**
 - Area name: "Jumeira First" or "Jumeira 2" (see `config.js`)
 - Opening hours
-- The real WhatsApp number (currently the landline)
 - Instagram handle
 - Team names, titles and portraits (About page shows the team counts only)
 - Microscope claim

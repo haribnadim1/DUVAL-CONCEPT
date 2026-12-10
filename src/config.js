@@ -5,8 +5,7 @@ export const CLINIC = {
   address: '252 Jumeira Street, Jumeira First, Dubai',
   phoneDisplay: '04 222 0222',
   phoneIntl: '+97142220222',
-  // PLACEHOLDER: the landline. Replace with the clinic's WhatsApp Business number.
-  whatsapp: '97142220222',
+  whatsapp: '971567222000',   // 056 722 2000 (from the owner, December 2026)
   email: 'duval@doctorduval.com',
   hours: 'Sunday to Friday, 10 am to 6 pm. Saturday closed.',
   dha: '0002291',

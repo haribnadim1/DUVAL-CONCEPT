@@ -489,8 +489,6 @@ const fromInfo = (() => { try { const r = new URL(document.referrer); return r.o
 const asked = ROUTED ? idFromPath() : params.get('place');
 const initialView = (ROUTED && !fromInfo ? null : asked) ?? 'home';
 if (ROUTED) history.replaceState({ v: initialView, depth: 0 }, '', '/' + location.search);
-const viewName = (v) => (v === 'home' ? 'Home' : v === 'island' ? 'Island' : byId[v]?.sub ?? 'Back');
-const parentOf = (v) => (v === 'home' ? null : v === 'island' ? 'home' : byId[v]?.parent ?? 'island');
 
 function apply(v) {
   if (v === 'home') focusHome();
@@ -523,14 +521,6 @@ window.addEventListener('popstate', (e) => {
   closeMenu();
   updateBack();
 });
-function backTarget() {
-  if (ROUTED && depth > 0) return stack[depth - 1] ?? null;
-  return parentOf(view);
-}
-function goBack() {
-  if (ROUTED && depth > 0) history.back();
-  else { const p = parentOf(view); if (p) go(p); }
-}
 
 const backWrap = $('#backWrap');
 const backBtn = $('#backBtn');
@@ -545,11 +535,10 @@ let menuOpen = false;
   menu.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
 }
 function updateBack() {
-  const atHomeView = view === 'home' || view === null;
-  const target = backTarget();
-  backWrap.classList.toggle('is-home', atHomeView);
-  backLabel.textContent = atHomeView ? 'Places' : viewName(target);
-  backBtn.setAttribute('aria-label', atHomeView ? 'Open the list of places' : `Back to ${viewName(target)}. Hold for all places.`);
+  // Always "Menu": opens the list of every place (the panel's close button and the browser's Back go back).
+  backWrap.classList.add('is-home');
+  backLabel.textContent = 'Menu';
+  backBtn.setAttribute('aria-label', 'Menu: all places');
   menu.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.v === view)));
 }
 function openMenu() {
@@ -581,8 +570,7 @@ backBtn.addEventListener('pointercancel', endPress);
 backBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 backBtn.addEventListener('click', () => {
   if (longPressed) { longPressed = false; return; }
-  if (view === 'home' || view === null) { menuOpen ? closeMenu() : openMenu(); return; }
-  goBack();
+  menuOpen ? closeMenu() : openMenu();
 });
 backBtn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(); menu.querySelector('[data-v]')?.focus(); } });
 menu.addEventListener('keydown', (e) => {
