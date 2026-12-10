@@ -34,8 +34,18 @@
     .ld.is-ready .ld__enter { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
     .ld__note { position: absolute; left: 50%; bottom: calc(10vh - 34px); transform: translateX(-50%); margin: 0; font-size: 12px; color: rgba(234,244,247,.72); opacity: 0; transition: opacity .6s .2s; white-space: nowrap; }
     .ld.is-ready .ld__note { opacity: 1; }
+    /* Coming back from an info page: no count, no curtain, just a quiet veil while the island draws. */
+    .is-return .ld > * { display: none; }
+    .is-return .ld::before { content: 'Back to the island'; position: absolute; left: 0; right: 0; top: calc(50% - 34px); text-align: center; font: 400 24px/1 'Cormorant Garamond', Georgia, serif; color: #f2e6cc; }
+    .is-return .ld::after { content: ''; position: absolute; left: calc(50% - 70px); top: 50%; width: 140px; height: 1px; background: linear-gradient(90deg, transparent, #d9c4a0, transparent); animation: ldBack 1.6s ease-in-out infinite; }
+    @keyframes ldBack { 0%, 100% { opacity: .3; transform: scaleX(.35); } 50% { opacity: 1; transform: scaleX(1); } }
+    .is-return .intro { display: none; }
     @media (max-width: 700px) { .ld__tr { display: none; } .ld__tl { left: 28px; top: 28px; } .ld__bl { left: 28px; bottom: 28px; } .ld__enter { bottom: 18vh; } .ld__note { bottom: calc(18vh - 34px); } }
   </style>
+  <script>
+    // Arrived from one of the info pages ("Back to the island"): skip the loading count and the curtain.
+    try { var r = new URL(document.referrer); if (r.origin === location.origin && r.pathname.indexOf('/info/') === 0) document.documentElement.classList.add('is-return'); } catch (e) {}
+  </script>
 </head>
 <body data-intro>
   <!-- Loading screen: a smile design drawn as the site really loads -->

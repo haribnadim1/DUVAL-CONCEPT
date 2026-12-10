@@ -30,6 +30,26 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   document.querySelectorAll('.pg-section, .pg-steps').forEach((el) => { el.classList.add('pg-reveal'); io.observe(el); });
 }
 
+// "Back to the island". Info pages open in a new tab from the island, so the island is usually still open in the
+// tab next door, right where the visitor left it. Ask it: if it answers, close this tab and the browser shows it again.
+// Otherwise (shared link, island tab closed) go to the island, which then skips its loading screen and curtain.
+document.querySelectorAll('.pg-back, .rm-back').forEach((a) => a.addEventListener('click', (e) => {
+  let ref = null;
+  try { ref = new URL(document.referrer); } catch { /* no referrer */ }
+  if (!ref || ref.origin !== location.origin || ref.pathname.startsWith('/info/') || history.length > 1 || !('BroadcastChannel' in window)) return;
+  e.preventDefault();
+  const ch = new BroadcastChannel('duval');
+  const leave = () => { ch.close(); location.href = a.href; };
+  const wait = setTimeout(leave, 160);
+  ch.onmessage = (m) => {
+    if (m.data !== 'island!') return;
+    clearTimeout(wait);
+    window.close();
+    setTimeout(leave, 250);   // the browser refused to close the tab
+  };
+  ch.postMessage('island?');
+}));
+
 // Reviews lounge (only on the reviews page).
 const room = document.querySelector('[data-room]');
 if (room) import('../reviews/room.js').then(({ initRoom }) => initRoom(room));

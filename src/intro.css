@@ -59,6 +59,7 @@ body[data-intro] .w-nav, body[data-intro] .labels, body[data-intro] .w-intro, bo
   opacity: 0; pointer-events: none; transition: opacity 0.9s 0.3s, transform 0.9s 0.3s; }
 body[data-intro] .w-intro { transform: translateY(14px); }
 .is-open body[data-intro] .w-nav, .is-open body[data-intro] .labels, .is-open body[data-intro] .w-hint { opacity: 1; pointer-events: auto; }
+.is-open body[data-intro].has-panel .w-hint { opacity: 0; pointer-events: none; } /* the place stepper sits there */
 .is-open body[data-intro] .w-nav { pointer-events: none; }
 .is-open body[data-intro] .w-intro { opacity: 1; transform: none; }
 .is-open body[data-intro].has-panel .w-intro { opacity: 0; }

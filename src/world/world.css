@@ -99,11 +99,11 @@ a { color: inherit; }
 #panelBody.is-swap { opacity: 0; transform: translateY(8px); transition-duration: 0.16s; }
 
 /* Step between places: under the island on desktop, just above the panel on phones */
-.w-step { position: fixed; z-index: 8; bottom: 26px; left: calc((100vw - min(420px, calc(100vw - 24px)) - clamp(12px, 2.4vw, 32px)) / 2); translate: -50% 0;
+.w-step { position: fixed; z-index: 8; bottom: 26px; left: calc((100vw - min(420px, calc(100vw - 24px)) - clamp(12px, 2.4vw, 32px)) / 2);
   display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(11, 34, 54, 0.12);
-  opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity 0.4s, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.has-panel .w-step { opacity: 1; transform: none; pointer-events: auto; }
+  opacity: 0; transform: translate(-50%, 12px); pointer-events: none; transition: opacity 0.4s, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.has-panel .w-step { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }  /* centring lives in transform: the minifier drops a separate translate */
 .w-step__btn { width: 40px; height: 40px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--ink); background: transparent; transition: background 0.2s; }
 .w-step__btn:hover { background: rgba(11, 34, 54, 0.07); }
 .w-step__btn:active { background: rgba(11, 34, 54, 0.12); }

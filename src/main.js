@@ -18,6 +18,7 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const q = new URLSearchParams(location.search);
 const freeze = q.has('p') ? Math.min(1, Math.max(0, parseFloat(q.get('p')) || 0)) : null;
 
+const RETURN = root.classList.contains('is-return');   // back from an info page: no curtain
 const intro = document.getElementById('intro');
 const canvas = document.getElementById('curtain');
 const title = document.getElementById('title');
@@ -27,7 +28,7 @@ const halvesR = title.querySelectorAll('[data-half="r"]');
 
 // Real cloth (three.js, loaded with the island). The flat shader curtain is the fallback.
 let curtain = null;
-if (!q.has('still')) {
+if (!q.has('still') && !RETURN) {
   import('./cloth-curtain.js')
     .then(({ createClothCurtain }) => { curtain = createClothCurtain(canvas) ?? createCurtain(canvas); })
     .catch(() => { curtain = createCurtain(canvas); })
@@ -78,7 +79,8 @@ window.addEventListener('pointermove', (e) => { mouseX = e.clientX / window.inne
 function openAll() { auto = { from: target, t: 0 }; }
 
 // --- The curtain becomes usable once everything has loaded and the visitor pressed Enter ---
-entered.then(() => setTimeout(markReady, 500));
+if (RETURN) entered.then(() => { finished = true; intro.hidden = true; window.duvalWorld?.setIntro(1); window.duvalWorld?.open(); });
+else entered.then(() => setTimeout(markReady, 500));
 if (freeze !== null) { document.getElementById('ld').hidden = true; const w = () => (window.duvalWorld?.ready ? markReady() : setTimeout(w, 100)); w(); }
 function markReady() {
   ready = true;

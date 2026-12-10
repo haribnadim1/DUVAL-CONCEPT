@@ -465,6 +465,9 @@ const ROUTED = INTRO;
 let view = null;
 let stack = [];     // views in this tab's history, index = history depth
 let depth = 0;
+// Info pages ask whether the island is still open in another tab (see "Back to the island" in src/page/main.js).
+if ('BroadcastChannel' in window) { const ch = new BroadcastChannel('duval'); ch.onmessage = (m) => { if (m.data === 'island?') ch.postMessage('island!'); }; }
+
 const initialView = (ROUTED ? idFromPath() : params.get('place')) ?? 'home';
 if (ROUTED) history.replaceState({ v: initialView, depth: 0 }, '', pathFor(byId[initialView] ? initialView : null) + location.search);
 const viewName = (v) => (v === 'home' ? 'Home' : v === 'island' ? 'Island' : byId[v]?.sub ?? 'Back');

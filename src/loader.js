@@ -9,9 +9,11 @@ const statusEl = document.getElementById('ldStatus');
 const enter = document.getElementById('ldEnter');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.getElementById('ldTooth');
+// Back from an info page: the loading screen is only a quiet veil, and it lifts by itself once the island is ready.
+const RETURN = document.documentElement.classList.contains('is-return');
 let tooth = null;
 // three.js arrives in the background; the tooth fades in as soon as it is ready (text and numbers show at once).
-import('./glass-tooth.js').then(({ createGlassTooth }) => {
+if (!RETURN) import('./glass-tooth.js').then(({ createGlassTooth }) => {
   if (el.classList.contains('is-done')) return;
   tooth = createGlassTooth(canvas);
   if (tooth) requestAnimationFrame(() => canvas.classList.add('is-on'));
@@ -58,8 +60,8 @@ function tick(now) {
   const pace = 0.5 - 0.5 * Math.cos(Math.PI * u);          // soft start, soft finish
   // While loading is still going, hold just short of the end and creep with the real work.
   const limit = real >= 1 ? 1 : 0.9 + 0.08 * real;
-  const goal = reduced ? (real >= 1 ? 1 : real) : Math.min(pace, limit);
-  if (reduced) shown = goal;
+  const goal = reduced || RETURN ? (real >= 1 ? 1 : real) : Math.min(pace, limit);
+  if (reduced || RETURN) shown = goal;
   else if (goal > shown) shown = Math.min(goal, shown + Math.max(0.02, (goal - shown) * 3) * dt, shown + MAX_SPEED * dt);
   if (goal >= 1 && 1 - shown < 0.002) shown = 1;
   mx += (mouseX - mx) * 0.05; my += (mouseY - my) * 0.05;
@@ -82,5 +84,6 @@ export const entered = loaded.then(() => new Promise((r) => {
     setTimeout(() => { el.hidden = true; tooth?.dispose(); }, 950);
     r();
   };
-  enter.addEventListener('click', go, { once: true });
+  if (RETURN) go();
+  else enter.addEventListener('click', go, { once: true });
 }));
