@@ -1,7 +1,8 @@
-// "Find us" map on the Contact page.
-// A real street map (MapLibre with free OpenFreeMap tiles, no API key) restyled in the Duval palette, with the
-// clinic model from the island (src/world/buildings.js) standing on the clinic's real footprint, a gold route that
-// draws itself along Jumeira Street to the door, and a small photo of the real facade floating above it.
+// "Find us" on the Contact page: a scroll story from an illustrated map of Dubai down to the clinic's front door.
+// The drawing (public/visit/dubai-map*.webp) zooms in around the clinic; underneath, a real street map (MapLibre with
+// free OpenFreeMap tiles, no API key) recoloured with the drawing's own colours takes over seamlessly, then tilts into
+// 3D with the island's clinic model (src/world/buildings.js) on the clinic's real footprint, a route drawn along
+// Jumeira Street to the door, and a photo of the real facade above it.
 // MapLibre is served as-is from /vendor (it loads its worker from files next to itself), only on this page.
 
 import { CLINIC, VISIT } from '../config.js';
@@ -44,23 +45,27 @@ function webgl() {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 }
 
-/** The free "positron" style, recoloured to match the island. */
+/** The free "positron" style, recoloured with the colours of the illustrated map, so one can melt into the other. */
 async function loadStyle() {
   const style = await (await fetch(STYLE_URL)).json();
-  const SAND = '#f3eee4', PAPER = '#eef3f2', PARK = '#dfe9dc', WATER = '#9fd2d4', ROAD = '#ffffff', MAJOR = '#ecdcbc';
+  // Sampled from the illustration (public/visit/dubai-map.webp).
+  const SAND = '#f6d290', DESERT = '#f0b46c', PARK = '#9cc066', SEA = '#2aaeba', ROAD = '#aeaea2', LANE = '#e9bd78';
   style.layers = style.layers.filter((l) => !/building/.test(l.id) && !/^poi/.test(l.id));
   for (const l of style.layers) {
     const p = (l.paint ??= {});
     if (l.type === 'background') p['background-color'] = SAND;
-    else if (l.type === 'fill' && /water/.test(l.id)) p['fill-color'] = WATER;
-    else if (l.type === 'fill' && /park|grass|wood|landcover|landuse/.test(l.id)) { p['fill-color'] = PARK; p['fill-opacity'] = 0.85; }
-    else if (l.type === 'fill') p['fill-color'] = PAPER;
-    else if (l.type === 'line' && /water|river/.test(l.id)) p['line-color'] = WATER;
-    else if (l.type === 'line' && /motorway|trunk|primary/.test(l.id)) p['line-color'] = MAJOR;
-    else if (l.type === 'line' && /road|street|highway|minor|secondary|tertiary|service|path/.test(l.id)) p['line-color'] = ROAD;
-    else if (l.type === 'symbol') { p['text-color'] = 'rgba(11,34,54,0.62)'; p['text-halo-color'] = PAPER; p['text-halo-width'] = 1.4; }
+    else if (l.type === 'fill' && /water/.test(l.id)) { p['fill-color'] = SEA; p['fill-opacity'] = 1; }
+    else if (l.type === 'fill' && /park|grass|wood|landcover|landuse/.test(l.id)) { p['fill-color'] = /sand|bare/.test(l.id) ? DESERT : PARK; p['fill-opacity'] = 0.9; }
+    else if (l.type === 'fill') p['fill-color'] = SAND;
+    else if (l.type === 'line' && /water|river/.test(l.id)) p['line-color'] = SEA;
+    else if (l.type === 'line' && /motorway|trunk|primary|secondary/.test(l.id)) p['line-color'] = ROAD;
+    else if (l.type === 'line' && /road|street|highway|minor|tertiary|service|path/.test(l.id)) p['line-color'] = LANE;
+    else if (l.type === 'symbol') {
+      p['text-color'] = 'rgba(11,34,54,0.7)'; p['text-halo-color'] = SAND; p['text-halo-width'] = 1.4;
+      (l.layout ??= {}).visibility = 'none';   // no labels while the map is standing in for the drawing
+    }
   }
-  // Neighbouring buildings as soft white blocks. The clinic's own footprint is left out: the model stands there.
+  // Neighbouring buildings as soft blocks. The clinic's own footprint is left out: the model stands there.
   const m = 16 / 111000;
   const hole = { type: 'Polygon', coordinates: [[[MODEL.at[0] - m * 1.1, MODEL.at[1] - m], [MODEL.at[0] + m * 1.1, MODEL.at[1] - m],
     [MODEL.at[0] + m * 1.1, MODEL.at[1] + m], [MODEL.at[0] - m * 1.1, MODEL.at[1] + m], [MODEL.at[0] - m * 1.1, MODEL.at[1] - m]]] };
@@ -68,10 +73,10 @@ async function loadStyle() {
     id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
     filter: ['!', ['within', hole]],
     paint: {
-      'fill-extrusion-color': '#f4f1ea',
-      'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, ['coalesce', ['get', 'render_height'], 7]],
+      'fill-extrusion-color': '#fbe7c2',
+      'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 15, 0, 17, ['coalesce', ['get', 'render_height'], 7]],
       'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-      'fill-extrusion-opacity': 0.8,
+      'fill-extrusion-opacity': 0.9,
       'fill-extrusion-vertical-gradient': true,
     },
   });
@@ -131,99 +136,180 @@ function measure(line) {
   };
 }
 
+
+// The illustrated map of Dubai (generated for the client, December 2026). Where the clinic ring sits in each picture
+// (fractions of width and height), and roughly how many km the picture's width covers near the clinic.
+const ART = {
+  wide: { src: '/visit/dubai-map.webp', w: 2720, h: 1530, at: [0.3878, 0.496], km: 16 },
+  tall: { src: '/visit/dubai-map-tall.webp', w: 1530, h: 2720, at: [0.4996, 0.501], km: 14.7 },
+};
+const END_ZOOM = phone ? 18.2 : 18.75;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/**
+ * Scroll story. One zoom value (L, in map zoom levels above the picture's own scale) drives everything:
+ *   L 0 to ~2.6   the drawing zooms in around the clinic, the real map waits underneath at the matching zoom
+ *   L ~2 to ~2.9  the drawing blurs and fades away; the real map, in the same colours, is already there
+ *   L ~3 to end   the real map keeps zooming, tilts into 3D, turns to face the clinic; the gold route draws itself
+ * At the end the photo of the facade appears and the route keeps moving.
+ */
 export async function initVisitMap(root) {
+  const stage = root.querySelector('.vm__stage');
   const holder = root.querySelector('.vm__map');
+  const artEl = root.querySelector('.vm__art');
+  const chip = root.querySelector('.vm__chip');
   const open = root.querySelector('[data-open]');
   if (open) { const o = openLine(); open.textContent = o.text; open.classList.toggle('is-open', o.open); }
-  if (!holder || !webgl()) return;
+  if (!stage || !holder) return;
 
-  // Start loading only when the map is about to scroll into view.
-  await new Promise((r) => { const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); r(); } }, { rootMargin: '300px' }); io.observe(holder); });
+  const canMap = webgl();
+  if (reduced) root.classList.add('is-static');
 
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `${VENDOR}maplibre-gl.css`; document.head.append(css);
-  let ml, THREE, BUILDERS, style;
-  try {
-    [ml, THREE, { BUILDERS }, style] = await Promise.all([
-      import(/* @vite-ignore */ `${VENDOR}maplibre-gl.mjs`), import('three'), import('../world/buildings.js'), loadStyle(),
-    ]);
-  } catch (err) { console.error(err); return; }   // the photo behind the map stays as the fallback
+  // --- The drawing ---
+  let art = null, img = null;
+  const pickArt = () => {
+    const next = stage.clientWidth / stage.clientHeight < 1 ? ART.tall : ART.wide;
+    if (next === art) return;
+    art = next;
+    img ??= Object.assign(document.createElement('img'), { alt: '', decoding: 'async', draggable: false });
+    img.src = art.src; img.width = art.w; img.height = art.h;
+    if (!img.isConnected) artEl.append(img);
+  };
 
-  const along = measure(ROUTE);
-  const map = new ml.Map({
-    container: holder, style,
-    center: along(0.45).p, zoom: phone ? 15.4 : 15.9, pitch: 48, bearing: VIEW.bearing + 30,
-    maxBounds: [[55.225, 25.195], [55.27, 25.228]], minZoom: 14, maxZoom: 19.5,
-    cooperativeGestures: true, attributionControl: { compact: true }, canvasContextAttributes: { antialias: true },
-  });
-  map.addControl(new ml.NavigationControl({ visualizePitch: true, showCompass: true }), 'top-right');
-
-  map.on('load', () => {
-    map.setLight({ anchor: 'map', color: '#fff6e6', intensity: 0.42, position: [1.4, 210, 40] });
-    map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: ROUTE.slice(0, 2) } } });
-    map.addSource('dot', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Point', coordinates: ROUTE[0] } } });
-    map.addLayer({ id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#e8cf9f', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 6, 19, 18], 'line-blur': 6, 'line-opacity': 0.55 } });
-    map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#b08d57', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 2.5, 19, 6], 'line-dasharray': [0, 2, 2] } });
-    map.addLayer({ id: 'route-dot', type: 'circle', source: 'dot',
-      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 4, 19, 8], 'circle-color': '#0b2236', 'circle-stroke-color': '#e8cf9f', 'circle-stroke-width': 3 } });
-    map.addLayer(clinicLayer(ml, THREE, BUILDERS.clinic));
-
-    // Floating photo of the real facade above the building
-    const card = document.createElement('figure');
-    card.className = 'vm-photo';
-    card.innerHTML = `<img src="/visit/facade.jpg" alt="The front of Duval Clinic on Jumeira Street" width="720" height="480" /><figcaption><b>${CLINIC.short}</b><span>On Jumeira Street</span></figcaption>`;
-    const pin = document.createElement('div');   // MapLibre positions this with transform; the card floats inside it
-    pin.className = 'vm-pin';
-    pin.append(card);
-    new ml.Marker({ element: pin, anchor: 'bottom', offset: [0, phone ? -92 : -118] }).setLngLat(MODEL.at).addTo(map);
-
-    const done = () => { card.classList.add('is-on'); root.classList.add('is-ready'); sway(); };
-    if (reduced) {
-      map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: ROUTE } });
-      map.getSource('dot').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: ROUTE.at(-1) } });
-      map.jumpTo({ center: MODEL.at, zoom: phone ? 18.2 : 18.75, pitch: 60, bearing: VIEW.bearing, padding: FRAME });
-      done();
-      return;
-    }
-
-    // 1) The route draws itself towards the door while the camera glides down to the clinic.
-    const t0 = performance.now(), DRAW = 3600;
-    const draw = (now) => {
-      const t = Math.min(1, (now - t0) / DRAW), e = 1 - Math.pow(1 - t, 3);
-      const { p, upto } = along(e);
-      map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: upto.length > 1 ? upto : ROUTE.slice(0, 2) } });
-      map.getSource('dot').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: p } });
-      if (t < 1) requestAnimationFrame(draw); else glide();
-    };
-    requestAnimationFrame(draw);
-    map.flyTo({ center: MODEL.at, zoom: phone ? 18.2 : 18.75, pitch: 62, bearing: VIEW.bearing, padding: FRAME, duration: 5200, curve: 1.2, essential: true });
-    map.once('moveend', done);
-  });
-
-  // 2) Afterwards: the dashes keep moving towards the door and the dot drives the route again every few seconds.
-  function glide() {
-    const steps = [[0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0], [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5]];
-    let k = 0, lastDash = 0, runStart = performance.now();
-    const tick = (now) => {
-      if (!map.getLayer('route')) return;
-      if (now - lastDash > 70) { k = (k + 1) % steps.length; map.setPaintProperty('route', 'line-dasharray', steps[k]); lastDash = now; }
-      const t = ((now - runStart) % 7000) / 7000;
-      const e = t < 0.75 ? 0.5 - 0.5 * Math.cos((Math.PI * t) / 0.75) : 1;
-      map.getSource('dot').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: along(e).p } });
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+  // --- The real map (loads when the section comes near) ---
+  let map = null, mapReady = false, along = measure(ROUTE), settled = false, labels = false;
+  if (canMap) {
+    new IntersectionObserver((e, io) => { if (e[0].isIntersecting) { io.disconnect(); startMap(); } }, { rootMargin: '600px' }).observe(stage);
   }
 
-  // 3) A slow sway around the facade, until the visitor takes over.
-  function sway() {
-    if (reduced) return;
-    let stop = false; const t0 = performance.now();
-    ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart', 'wheel', 'touchstart'].forEach((ev) => map.on(ev, (e) => { if (e.originalEvent) stop = true; }));
+  async function startMap() {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = `${VENDOR}maplibre-gl.css`; document.head.append(css);
+    let ml, THREE, BUILDERS, style;
+    try {
+      [ml, THREE, { BUILDERS }, style] = await Promise.all([
+        import(/* @vite-ignore */ `${VENDOR}maplibre-gl.mjs`), import('three'), import('../world/buildings.js'), loadStyle(),
+      ]);
+    } catch (err) { console.error(err); return; }   // the drawing stays
+    map = new ml.Map({
+      container: holder, style, center: MODEL.at, zoom: 15.2, pitch: 0, bearing: 0,
+      maxBounds: [[55.15, 25.14], [55.34, 25.28]], maxZoom: 19.5, interactive: false,
+      attributionControl: false, canvasContextAttributes: { antialias: true }, fadeDuration: 0,
+    });
+    map.addControl(new ml.AttributionControl({ compact: true }), phone ? 'top-left' : 'bottom-right');
+    map.on('load', () => {
+      map.setLight({ anchor: 'map', color: '#fff6e6', intensity: 0.4, position: [1.4, 210, 40] });
+      map.addSource('route', { type: 'geojson', data: line(ROUTE.slice(0, 2)) });
+      map.addSource('dot', { type: 'geojson', data: point(ROUTE[0]) });
+      map.addLayer({ id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#fff1cf', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 6, 19, 18], 'line-blur': 6, 'line-opacity': 0.7 } });
+      map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#0b2236', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 2.5, 19, 6], 'line-dasharray': [0, 2, 2] } });
+      map.addLayer({ id: 'route-dot', type: 'circle', source: 'dot',
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 4, 19, 8], 'circle-color': '#0b2236', 'circle-stroke-color': '#e8cf9f', 'circle-stroke-width': 3, 'circle-opacity': 0, 'circle-stroke-opacity': 0 } });
+      map.addLayer(clinicLayer(ml, THREE, BUILDERS.clinic));
+
+      const card = document.createElement('figure');
+      card.className = 'vm-photo';
+      card.innerHTML = `<img src="/visit/facade.jpg" alt="The front of Duval Clinic on Jumeira Street" width="720" height="480" /><figcaption><b>${CLINIC.short}</b><span>On Jumeira Street</span></figcaption>`;
+      const pin = document.createElement('div');   // MapLibre positions this with transform; the card floats inside it
+      pin.className = 'vm-pin';
+      pin.append(card);
+      new ml.Marker({ element: pin, anchor: 'bottom', offset: [0, phone ? -92 : -118] }).setLngLat(MODEL.at).addTo(map);
+      root._photo = card;
+
+      holder.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');   // start folded (the i button opens it)
+      map.once('idle', () => { mapReady = true; root.classList.add('is-ready'); update(true); });
+    });
+  }
+  const line = (c) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } });
+  const point = (c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c } });
+
+  // --- Scroll ---
+  const track = root.querySelector('.vm__track');
+  const progress = () => {
+    if (reduced) return 1;
+    const r = track.getBoundingClientRect();
+    return clamp(-r.top / Math.max(1, r.height - stage.clientHeight));
+  };
+
+  let last = -1, raf = 0;
+  function update(force = false) {
+    raf = 0;
+    pickArt();
+    const p = progress();
+    if (!force && Math.abs(p - last) < 0.0005) return;
+    last = p;
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const k = Math.max(W / art.w, H / art.h), bw = art.w * k, bh = art.h * k;
+    // Map zoom at which one screen pixel matches one pixel of the drawing at scale 1.
+    const zBase = Math.log2((40075016 * Math.cos((25.21 * Math.PI) / 180) / 512) * bw / (art.km * 1000));
+    const L = (END_ZOOM - zBase) * smooth(0.02, 0.92, p);
+
+    // Drawing: scale around the clinic, keeping its edges on screen until the clinic can sit in the middle.
+    const s = 2 ** Math.min(L, 3.4);
+    const x = clamp(W / 2 - art.at[0] * bw * s, W - bw * s, 0), y = clamp(H / 2 - art.at[1] * bh * s, H - bh * s, 0);
+    img.style.width = `${bw}px`; img.style.height = `${bh}px`;
+    img.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+    const fade = mapReady ? smooth(2.0, 2.9, L) : 0;
+    artEl.style.opacity = (1 - fade).toFixed(3);
+    artEl.style.filter = fade > 0 ? `blur(${(fade * 6).toFixed(1)}px)` : '';
+    artEl.style.visibility = fade >= 1 ? 'hidden' : '';
+    // "Duval Clinic" label on the drawing, over the clinic ring
+    const cx = x + art.at[0] * bw * s, cy = y + art.at[1] * bh * s;
+    chip.style.transform = `translate3d(${cx.toFixed(1)}px, ${(cy - 26 - 34 * Math.min(s, 3)).toFixed(1)}px, 0) translate(-50%, -100%)`;
+    chip.style.opacity = (1 - smooth(1.6, 2.4, L)).toFixed(3);
+    root.style.setProperty('--hint', (1 - smooth(0, 0.04, p)).toFixed(3));
+
+    if (!mapReady) return;
+    const tilt = smooth(3.0, 5.4, L), turn = smooth(3.3, 5.9, L), frame = smooth(3.4, 5.9, L);
+    map.jumpTo({
+      center: MODEL.at, zoom: zBase + L, pitch: 62 * tilt, bearing: (VIEW.bearing - 360) * turn,
+      padding: { top: FRAME.top * frame, left: FRAME.left * frame, right: 0, bottom: 0 },
+    });
+    // Labels only once the drawing has gone
+    const wantLabels = L > 3.2;
+    if (wantLabels !== labels) {
+      labels = wantLabels;
+      for (const l of map.getStyle().layers) if (l.type === 'symbol') map.setLayoutProperty(l.id, 'visibility', labels ? 'visible' : 'none');
+    }
+    // Route draws itself along Jumeira Street to the door
+    const draw = smooth(3.2, 5.6, L);
+    if (!settled) {
+      const { p: at, upto } = along(Math.max(0.002, draw));
+      map.getSource('route').setData(line(upto.length > 1 ? upto : ROUTE.slice(0, 2)));
+      map.getSource('dot').setData(point(at));
+    }
+    const dotOn = draw > 0 ? 1 : 0;
+    map.setPaintProperty('route-dot', 'circle-opacity', dotOn); map.setPaintProperty('route-dot', 'circle-stroke-opacity', dotOn);
+    // Arrived: photo, moving route, the map can be explored
+    const arrived = p > 0.965;
+    if (arrived !== settled) {
+      settled = arrived;
+      root._photo?.classList.toggle('is-on', arrived);
+      root.classList.toggle('is-arrived', arrived);
+      if (arrived) { map.getSource('route').setData(line(ROUTE)); glide(); }
+    }
+  }
+  const request = () => { if (!raf) raf = requestAnimationFrame(() => update()); };
+  window.addEventListener('scroll', request, { passive: true });
+  window.addEventListener('resize', () => { last = -1; request(); });
+  pickArt();
+  update(true);
+
+  // After arriving: dashes flow towards the door and the dot drives the route again every few seconds.
+  let gliding = false;
+  function glide() {
+    if (gliding || reduced) return;
+    gliding = true;
+    const steps = [[0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0], [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5]];
+    let k = 0, lastDash = 0; const t0 = performance.now();
     const tick = (now) => {
-      if (stop) return;
-      if (!map.isMoving()) map.setBearing(VIEW.bearing + Math.sin((now - t0) / 6000) * 16);
+      if (!settled) { gliding = false; return; }
+      if (now - lastDash > 70) { k = (k + 1) % steps.length; map.setPaintProperty('route', 'line-dasharray', steps[k]); lastDash = now; }
+      const t = ((now - t0) % 7000) / 7000;
+      map.getSource('dot').setData(point(along(t < 0.75 ? 0.5 - 0.5 * Math.cos((Math.PI * t) / 0.75) : 1).p));
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

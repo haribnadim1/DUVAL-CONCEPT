@@ -64,16 +64,23 @@ const BLOCKS = {
   </section>`,
 
   contact: () => `<section class="pg-section vm" data-visit-map>
-    <div class="vm__map" role="img" aria-label="Map: Duval Clinic on Jumeira Street, near Jumeirah Fishing Harbour, with the route along Jumeira Street to the door"></div>
-    <div class="vm__card">
-      <p class="pg-eyebrow">Find us</p>
-      <h2>252 Jumeira Street</h2>
-      <p class="vm__near">Near Jumeirah Fishing Harbour, Dubai.</p>
-      <p class="vm__open" data-open></p>
-      <div class="vm__go">
-        <a class="btn btn--dark" href="${VISIT.google}" target="_blank" rel="noopener">Google Maps</a>
-        <a class="btn btn--ghost" href="${VISIT.apple}" target="_blank" rel="noopener">Apple Maps</a>
-        <a class="btn btn--ghost" href="${VISIT.waze}" target="_blank" rel="noopener">Waze</a>
+    <div class="vm__track">
+      <div class="vm__stage">
+        <div class="vm__map" role="img" aria-label="Map: Duval Clinic on Jumeira Street, near Jumeirah Fishing Harbour, with the route along Jumeira Street to the door"></div>
+        <div class="vm__art" aria-hidden="true"></div>
+        <p class="vm__chip" aria-hidden="true">Duval Clinic</p>
+        <p class="vm__hint" aria-hidden="true">Scroll to fly in</p>
+        <div class="vm__card">
+          <p class="pg-eyebrow">Find us</p>
+          <h2>252 Jumeira Street</h2>
+          <p class="vm__near">Near Jumeirah Fishing Harbour, Dubai.</p>
+          <p class="vm__open" data-open></p>
+          <div class="vm__go">
+            <a class="btn btn--dark" href="${VISIT.google}" target="_blank" rel="noopener">Google Maps</a>
+            <a class="btn btn--ghost" href="${VISIT.apple}" target="_blank" rel="noopener">Apple Maps</a>
+            <a class="btn btn--ghost" href="${VISIT.waze}" target="_blank" rel="noopener">Waze</a>
+          </div>
+        </div>
       </div>
     </div>
   </section>
