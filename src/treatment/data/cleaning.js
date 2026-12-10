@@ -10,6 +10,7 @@ export default {
   layers: {
     intro: 'A professional clean removes plaque and tartar. A deep clean reaches below the gum line.',
     layout: 'side',
+    merge: true,   // after the last part, tartar and plaque settle back onto the tooth
     label: 'What a clean removes',
     hint: 'Scroll to clean it off',
     parts: [

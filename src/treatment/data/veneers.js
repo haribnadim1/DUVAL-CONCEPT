@@ -13,6 +13,7 @@ export default {
   layers: {
     intro: 'Thin ceramic shells, bonded to the front of your teeth to change their shape, shade or length.',
     layout: 'side',
+    merge: { hide: 'bond' },   // after the last part, the veneer settles onto the tooth
     label: 'The parts of a veneer',
     parts: [
       {

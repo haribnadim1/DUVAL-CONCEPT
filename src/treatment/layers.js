@@ -33,6 +33,7 @@ export async function initLayers(root) {
   const order = root.dataset.layers.split(',');
   const n = order.length;
   const merges = root.hasAttribute('data-merge');   // one extra scroll stage: the parts join into one tooth
+  const join = merges ? JSON.parse(root.dataset.merge || '{}') : {};
   let active = -1, scene = null;
 
   const progress = () => {
@@ -67,7 +68,7 @@ export async function initLayers(root) {
 
   try {
     const { createLayersScene } = await import('./layers-scene.js');
-    scene = await createLayersScene(canvas, order, { layout: root.dataset.layout, accent: root.dataset.accent, reduced: reduced() });
+    scene = await createLayersScene(canvas, order, { layout: root.dataset.layout, accent: root.dataset.accent, join, reduced: reduced() });
   } catch (err) { console.error(err); }
   if (!scene) { root.classList.add('no-3d'); return; }
   scene.setActive(active);

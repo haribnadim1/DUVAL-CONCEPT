@@ -10,6 +10,7 @@ export default {
   layers: {
     intro: 'Lightens the natural shade of your teeth, after a check that it suits you.',
     layout: 'side',
+    merge: true,   // after the last part, the layers join into one tooth
     label: 'Where tooth colour comes from',
     hint: 'Scroll to see where colour comes from',
     parts: [

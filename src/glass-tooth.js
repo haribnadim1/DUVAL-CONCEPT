@@ -1,5 +1,5 @@
-// Loading screen tooth: a glass molar with an iridescent sheen, a thin teal scan ring and drifting stars,
-// in front of a soft teal and peach glow. Matches the tooth in duval-clinic-3d-concept.html.
+// Loading screen tooth: a large frosted blue molar with soft white highlights and a pink sheen at the edges.
+// The canvas is transparent: the blue background and the big "Dr. Duval" wordmark behind the tooth are HTML (index.html).
 // Loaded with import() so the loading screen text paints before three.js arrives.
 
 import * as THREE from 'three';
@@ -38,21 +38,25 @@ function capsule(px, py, pz, ax, ay, az, bx, by, bz, r) {
   return len(pax - bax * h, pay - bay * h, paz - baz * h) - r;
 }
 
-/** Molar: rounded crown with four cusps, a neck, three roots, and grooves across the top. */
+/** Lower molar: a tall rounded crown with four cusps and grooves on top, a neck, and two roots (front and back),
+ *  each bowing out a little then curving in to a blunt tip, with an arch between them. */
 function toothSDF(x, y, z) {
-  y += 0.08;
-  let d = ellipsoid(x, y, z, 0, 0.3, 0, 0.47, 0.29, 0.41);                     // crown
-  d = smin(d, sphere(x, y, z, -0.2, 0.47, -0.17, 0.2), 0.12);                 // cusps
-  d = smin(d, sphere(x, y, z, 0.2, 0.47, -0.17, 0.2), 0.12);
-  d = smin(d, sphere(x, y, z, -0.2, 0.47, 0.17, 0.2), 0.12);
-  d = smin(d, sphere(x, y, z, 0.2, 0.47, 0.17, 0.2), 0.12);
-  d = smin(d, ellipsoid(x, y, z, 0, 0.06, 0, 0.36, 0.14, 0.31), 0.1);        // neck
-  let roots = roundCone(x, y, z, -0.2, 0.06, 0.08, -0.26, -0.78, 0.1, 0.17, 0.045);
-  roots = smin(roots, roundCone(x, y, z, 0.2, 0.06, 0.08, 0.27, -0.76, 0.12, 0.17, 0.045), 0.08);
-  roots = smin(roots, roundCone(x, y, z, 0, 0.06, -0.16, 0.04, -0.66, -0.3, 0.15, 0.045), 0.08);
-  d = smin(d, roots, 0.14);
-  const grooveA = capsule(x, y, z, -0.3, 0.63, 0, 0.3, 0.63, 0, 0.045);      // grooves on top
-  const grooveB = capsule(x, y, z, 0, 0.63, -0.26, 0, 0.63, 0.26, 0.045);
+  y += 0.02;
+  let d = ellipsoid(x, y, z, 0, 0.3, 0, 0.56, 0.38, 0.46);                     // crown
+  d = smin(d, sphere(x, y, z, -0.24, 0.52, -0.18, 0.23), 0.15);               // cusps
+  d = smin(d, sphere(x, y, z, 0.24, 0.52, -0.18, 0.23), 0.15);
+  d = smin(d, sphere(x, y, z, -0.24, 0.52, 0.18, 0.23), 0.15);
+  d = smin(d, sphere(x, y, z, 0.24, 0.52, 0.18, 0.23), 0.15);
+  let roots = 1e9;
+  for (const s of [-1, 1]) {
+    // broad at the neck, bowing out a little, then curving in to a rounded tip
+    const upper = roundCone(x, y, z, s * 0.24, 0.0, 0, s * 0.33, -0.4, 0, 0.27, 0.17);
+    const lower = roundCone(x, y, z, s * 0.33, -0.4, 0, s * 0.28, -0.8, 0, 0.17, 0.09);
+    roots = Math.min(roots, smin(upper, lower, 0.18));
+  }
+  d = smin(d, roots, 0.3);
+  const grooveA = capsule(x, y, z, -0.36, 0.69, 0, 0.36, 0.69, 0, 0.055);     // grooves on top
+  const grooveB = capsule(x, y, z, 0, 0.69, -0.3, 0, 0.69, 0.3, 0.055);
   return smax(d, -smin(grooveA, grooveB, 0.05), 0.06);
 }
 
@@ -75,104 +79,58 @@ function buildTooth(material, resolution) {
   return mc;
 }
 
-// ---------- Backdrop ----------
-
-function glowTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 1024;
-  const g = c.getContext('2d');
-  const base = g.createLinearGradient(0, 0, 0, 1024);
-  base.addColorStop(0, '#081A2B');
-  base.addColorStop(1, '#06121F');
-  g.fillStyle = base;
-  g.fillRect(0, 0, 1024, 1024);
-  const glow = (x, y, r, color) => {
-    const rg = g.createRadialGradient(x, y, 0, x, y, r);
-    rg.addColorStop(0, color);
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg;
-    g.fillRect(0, 0, 1024, 1024);
-  };
-  // Same glows as the concept, moved to sit behind a centred tooth.
-  glow(512, 480, 460, 'rgba(91,181,200,0.55)');
-  glow(552, 590, 320, 'rgba(242,193,174,0.42)');
-  glow(532, 450, 210, 'rgba(170,236,247,0.38)');
-  glow(152, 260, 360, 'rgba(32,86,120,0.45)');
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function stars(count) {
-  const pos = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const r = 1.4 + Math.random() * 3.2, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
-    pos[i * 3] = r * Math.sin(b) * Math.cos(a);
-    pos[i * 3 + 1] = r * Math.cos(b) * 0.8;
-    pos[i * 3 + 2] = r * Math.sin(b) * Math.sin(a) - 1;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  return new THREE.Points(geo, new THREE.PointsMaterial({
-    color: '#BFEAF3', size: 0.018, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
-  }));
-}
-
 // ---------- Scene ----------
 
 /** Returns { render({ time, mouseX, mouseY }), dispose() } or null if WebGL is unavailable. */
 export function createGlassTooth(canvas) {
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { return null; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.NeutralToneMapping;   // keeps the blue saturated (ACES washes it towards white)
+  renderer.toneMappingExposure = 1;
 
   const small = window.innerWidth < 700;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   camera.position.set(0, 0, 6);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
-  const key = new THREE.DirectionalLight(0xffffff, 1.4);
-  key.position.set(2.5, 3, 4);
-  const rim = new THREE.DirectionalLight(0x8fe3f2, 2.2);
-  rim.position.set(-3, 1.5, -3);
-  scene.add(key, rim);
+  const key = new THREE.DirectionalLight(0xffffff, 2.1);      // top front: the bright highlights on the cusps
+  key.position.set(1.5, 4, 3);
+  const fill = new THREE.DirectionalLight(0x4f8fe8, 0.8);
+  fill.position.set(-3, -1, 2);
+  const rim = new THREE.DirectionalLight(0xffc4d0, 2.4);      // pink rim on the edges
+  rim.position.set(3.5, 0.5, -2.5);
+  const rim2 = new THREE.DirectionalLight(0xffd2dc, 1.6);
+  rim2.position.set(-3.5, 0.2, -2.5);
+  const under = new THREE.DirectionalLight(0xe4f0ff, 1.3);   // lifts the roots towards white
+  under.position.set(0.5, -3, 3);
+  scene.add(key, fill, rim, rim2, under, new THREE.HemisphereLight(0x8fb6f0, 0x1d4f9a, 0.35));
 
-  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTexture(), toneMapped: false }));
-  backdrop.position.z = -4;
-  scene.add(backdrop);
-
-  const glass = new THREE.MeshPhysicalMaterial({
-    color: '#EAF7FF', roughness: 0.08, metalness: 0, transmission: 1, thickness: 0.8, ior: 1.42,
-    attenuationColor: '#9FD9E8', attenuationDistance: 3.5, iridescence: 0.55, iridescenceIOR: 1.32,
-    clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.8,
+  // No transmission: on a transparent canvas it would sample the empty background and turn grey.
+  const frosted = new THREE.MeshPhysicalMaterial({
+    color: '#3a8ddb', roughness: 0.4, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.24,
+    sheen: 0.3, sheenColor: '#ffb8cc', sheenRoughness: 0.35, iridescence: 0.2, iridescenceIOR: 1.3,
+    envMapIntensity: 0.9,
   });
-  const tooth = buildTooth(glass, small ? 64 : 80);
+  const tooth = buildTooth(frosted, small ? 72 : 96);
   const group = new THREE.Group();
   group.add(tooth);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.006, 8, 160), new THREE.MeshBasicMaterial({ color: '#8FE3F2', transparent: true, opacity: 0.95, toneMapped: false }));
-  ring.rotation.x = Math.PI / 2;
-  group.add(ring);
   scene.add(group);
-
-  const dust = stars(small ? 380 : 700);
-  scene.add(dust);
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    // Backdrop fills the view at its depth, with a margin for the parallax.
-    const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z - backdrop.position.z);
-    backdrop.scale.set(viewH * camera.aspect * 1.15, viewH * 1.15, 1);
-    // Tooth size: fits the narrower side, slightly above centre so the text below stays clear.
-    const viewTooth = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
-    group.userData.scale = Math.min(1.25, (viewTooth * Math.min(1, camera.aspect)) / 1.75);
+    // Tooth: about 58% of the height on wide screens (less on narrow ones), sitting low so the wordmark shows above it.
+    const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+    const fitW = (viewH * camera.aspect) / 2.1;
+    group.userData.scale = Math.min((viewH * 0.56) / 1.62, fitW);
+    group.userData.y = camera.aspect < 0.8 ? viewH * 0.05 : -viewH * 0.085;
   }
   resize();
   window.addEventListener('resize', resize);
@@ -183,15 +141,13 @@ export function createGlassTooth(canvas) {
     render({ time, mouseX = 0.5, mouseY = 0.5 }) {
       look.set(mouseX * 2 - 1, mouseY * 2 - 1);
       group.scale.setScalar(group.userData.scale);
-      group.position.set(0, 0.12 + Math.sin(time * 0.9) * 0.04, 0);
-      group.rotation.set(0.18 + look.y * 0.2 + Math.sin(time * 0.5) * 0.04, time * 0.18 + look.x * 0.35, -0.08);
-      ring.position.y = Math.sin(time * 1.6) * 0.55;   // the scan sweeps up and down the tooth
-      dust.rotation.y = time * 0.02;
+      group.position.set(0, group.userData.y + Math.sin(time * 0.9) * 0.035, 0);
+      group.rotation.set(0.16 + look.y * 0.12, -0.32 + Math.sin(time * 0.3) * 0.22 + look.x * 0.3, -0.04);
       renderer.render(scene, camera);
     },
     dispose() {
       window.removeEventListener('resize', resize);
-      scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+      scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
       scene.environment?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

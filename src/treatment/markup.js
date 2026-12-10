@@ -23,7 +23,7 @@ function layersSection(d) {
       <span class="ly-tab__n">${pad(i)}</span>
       <span class="ly-tab__body"><b>${esc(p.title)}</b><span>${esc(p.text)}</span></span>
     </button>`).join('');
-  return `<section class="ly ly--${layout}${d.layers.merge ? ' ly--merge' : ''}" data-layers="${parts.map((p) => p.part).join(',')}" data-layout="${layout}" data-accent="${d.accent}"${d.layers.merge ? ' data-merge' : ''} aria-label="${esc(label)}">
+  return `<section class="ly ly--${layout}${d.layers.merge ? ' ly--merge' : ''}" data-layers="${parts.map((p) => p.part).join(',')}" data-layout="${layout}" data-accent="${d.accent}"${d.layers.merge ? ` data-merge='${JSON.stringify(d.layers.merge === true ? {} : d.layers.merge)}'` : ''} aria-label="${esc(label)}">
   <div class="ly__track">
     <div class="ly__stage">
       <header class="ly__top">

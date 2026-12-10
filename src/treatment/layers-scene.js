@@ -17,7 +17,8 @@ const LAYOUTS = {
  * @param {HTMLCanvasElement} canvas
  * @param {string[]} order  part names, left to right ('side') or top to bottom ('up')
  */
-export async function createLayersScene(canvas, order, { layout = 'side', accent = '#e9a93a', reduced = false } = {}) {
+// join: { slim: true } slims inner layers (listed after the first) as they join; { hide: 'pulp' } hides a part once joined.
+export async function createLayersScene(canvas, order, { layout = 'side', accent = '#e9a93a', join = {}, reduced = false } = {}) {
   let st;
   try { st = await studio(canvas); } catch { return null; }
   const { renderer, scene } = st;
@@ -47,7 +48,7 @@ export async function createLayersScene(canvas, order, { layout = 'side', accent
     if (layout === 'up') { base = new THREE.Vector3(-center.x, cursor - box.max.y, -center.z); cursor -= size.y + L.gap; }
     else base = new THREE.Vector3(0, 0, i * L.gap);
     const anchor = layout === 'up' ? new THREE.Vector3(box.min.x - 0.1, center.y, center.z) : new THREE.Vector3(center.x, box.max.y + 0.05, center.z);
-    return { obj, holder, halo, lit, base, anchor, i, on: 0 };
+    return { name, obj, holder, halo, lit, base, anchor, i, on: 0 };
   });
   // Centre the whole set
   const shift = layout === 'up' ? new THREE.Vector3(0, -(cursor + L.gap) / 2, 0) : new THREE.Vector3(0, 0, -((order.length - 1) * L.gap) / 2);
@@ -70,9 +71,9 @@ export async function createLayersScene(canvas, order, { layout = 'side', accent
       else it.holder.position.set(it.base.x, it.base.y + bob + lift, it.base.z * sp);
       it.holder.position.multiplyScalar(apart);   // merged: every part back at the shared origin, as in a real tooth
       it.holder.rotation.z = reduced ? 0 : Math.sin(t * 0.55 + it.i * 1.2) * 0.03 * apart;
-      const inner = 1 - m * 0.07 * it.i;   // inner layers slim a little so they stay hidden inside the outer one
+      const inner = join.slim ? 1 - m * 0.07 * it.i : 1;   // inner layers slim a little so they stay hidden inside the outer one
       it.holder.scale.set(inner, 1, inner);
-      it.obj.visible = !(it.i === items.length - 1 && it.i > 0 && m > 0.96);   // innermost layer: sealed inside once joined
+      it.obj.visible = !(it.name === join.hide && m > 0.96);   // a layer sealed inside once joined
     }
   }
 

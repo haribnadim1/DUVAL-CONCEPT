@@ -6,7 +6,7 @@ Read this first in a new session. It says what the site is, where everything liv
 
 Website concept for **Duval Digital Smile Design Polyclinic**, 252 Jumeira Street, Dubai (a dental clinic: veneers, smile design).
 
-- **Home** is a 3D experience: a loading screen with a glass tooth, then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). Clicking a building flies the camera there and opens a side panel.
+- **Home** is a 3D experience: a loading screen (blue, nav on top, a huge "Dr. Duval" wordmark behind a big 3D molar, Enter bottom right), then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). Clicking a building flies the camera there and opens a side panel.
 - Each panel has **"View more"**, which goes to a normal full page at `/info/<slug>/`.
 
 **Stack**
@@ -59,7 +59,7 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 | `index.html` | Loader markup, intro text, island UI. An inline script adds `html.is-return` when you come back from an `/info/` page, so you skip the loader and curtain. |
 | `src/main.js` | Home flow: loader -> Enter -> curtain -> scroll opens it -> island. Wheel, touch and key input. `?p=0..1` freezes the curtain for screenshots. |
 | `src/loader.js` + `src/loading.js` | Loading count. The count runs on a calm, time-based curve (about 5 s) but never reaches 100 until real loading is done (`loading.js` steps). |
-| `src/glass-tooth.js` | 3D glass molar on the loading screen (marching cubes SDF). |
+| `src/glass-tooth.js` | 3D molar on the loading screen (marching cubes SDF): a lower molar with two roots, frosted blue with a pink rim. Transparent canvas; the background and wordmark are HTML in `index.html`. |
 | `src/cloth-curtain.js` | Curtain as simulated silk cloth (Verlet). Main version. |
 | `src/curtain.js` | Shader curtain, the fallback if the cloth cannot start. |
 | `src/intro.css` | Loader, curtain and intro styles. |
@@ -89,7 +89,7 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 | `data/<id>.js` | Every word on one page plus its setup: `accent` (page colour), `layers.layout` (`side` or `up`), `layers.parts` (3D part names), `steps.story` (story file name). |
 | `markup.js` | Pure HTML from a data file: pinned layers section, steps with 3D story, fit lists, patient videos (if `voices`), care, FAQ, CTA. Wraps it all in `.tp-page` with `--glow` set to the accent. |
 | `layers.js` | Scroll controllers. `initLayers` picks the active part from scroll; `initStory` turns which step is in view into the story's progress. |
-| `layers-scene.js` | Exploded parts for the top section. `side` lays parts left to right (labels above), `up` stacks them (labels on the left). The active part glows in the accent colour. |
+| `layers-scene.js` | Exploded parts for the top section. `side` lays parts left to right (labels above), `up` stacks them (labels on the left). The active part glows in the accent colour. With `layers.merge` in the data file, one more scroll stage joins the parts into one tooth (`{ slim, hide }` options; on root canal, veneers, cleaning, whitening). |
 | `parts.js` | `PARTS` registry: every part name a data file can use (tooth, bond, veneer, plaque, tartar, stain, enamelShell, dentinFront, molarCrown, molar, roots, dentin, pulp, molarCavity, filling, fillingBond, crownCap, cement, stump, abutment, implant, gum, bone). |
 | `anatomy.js` | Back-tooth (molar) shapes, roots, pulp, implant, abutment, bone, gum collar and socket, deposits, shade guide, and materials (incl. an X-ray look). |
 | `tooth-parts.js` | Front-tooth shapes (crown, root, shells), base materials, glow sprite, `studio()` (renderer + environment + lights). |
