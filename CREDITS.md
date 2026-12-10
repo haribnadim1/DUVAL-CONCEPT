@@ -7,5 +7,6 @@ Raw downloads (not in this repo) live in `../_assets-3d/`:
 - Kenney Nature Kit, Kenney Watercraft Pack (CC0)
 - Quaternius Ultimate Stylized Nature, Quaternius Stylized Nature MegaKit (free Standard part) (CC0)
 
-Fonts: Cormorant Garamond and Albert Sans (SIL Open Font License) via Fontsource.
+Fonts: Cormorant Garamond, Albert Sans and Schibsted Grotesk (SIL Open Font License) via Fontsource.
+Maps: MapLibre GL JS (BSD-3), tiles and style from OpenFreeMap, map data (c) OpenStreetMap contributors (ODbL).
 3D engine: three.js (MIT).

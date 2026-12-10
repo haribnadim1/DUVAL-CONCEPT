@@ -1,0 +1,175 @@
+# Project map: Duval Clinic 3D site
+
+Read this first in a new session. It says what the site is, where everything lives, how pages are built, and the rules.
+
+## 1. What it is
+
+Website concept for **Duval Digital Smile Design Polyclinic**, 252 Jumeira Street, Dubai (a dental clinic: veneers, smile design).
+
+- **Home** is a 3D experience: a loading screen with a glass tooth, then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). Clicking a building flies the camera there and opens a side panel.
+- Each panel has **"View more"**, which goes to a normal full page at `/info/<slug>/`.
+
+**Stack**
+- Vite 8, three.js r187, plain JS modules. No framework, no TypeScript.
+- Fonts come from Fontsource.
+- MapLibre 6.21 is vendored under `public/vendor/` for the Contact map.
+
+**Hosting**
+- Static site on Cloudflare Workers (static assets), configured in `wrangler.jsonc`.
+- Live at https://duval-concept.haribnadim1.workers.dev.
+- The whole site is **noindex** (`public/_headers` plus a meta tag). Keep it that way until launch.
+
+## 2. Commands
+
+```bash
+npm run dev          # dev server, port 4500
+npm run build        # builds to dist/ and writes one HTML file per address
+npx vite preview --port 4600   # serve dist/ (rebuild first)
+npx wrangler deploy  # publish dist/ to Cloudflare
+```
+
+## 3. Addresses (built by `vite/pages.js`)
+
+| Address | What | Source |
+|---|---|---|
+| `/` | Island home with loader and curtain | `index.html` -> `src/main.js` |
+| `/<slug>/` (e.g. `/ceramic-veneers/`) | Same island, flies straight to that place | Copy of `index.html` with its own title |
+| `/info/<slug>/` | Full page for that place, pre-rendered HTML | `page.html` -> `src/page/main.js`, markup from `src/page/render.js` |
+| `/world.html` | The island alone, without loader or curtain (for testing) | `world.html` -> `src/world/main.js` |
+| `/404.html` | Unknown address: island home | |
+
+In dev, `/info/*` is served from `page.html` and rendered in the browser. In the build it is pre-rendered.
+
+Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smile, treatments, abroad, contact, reviews` plus 9 services `consultation, xray, veneers, rootcanal, fillings, cleaning, whitening, implants, crowns`.
+
+## 4. File map
+
+### Data (no DOM, no three.js; the build reads these)
+| File | Holds |
+|---|---|
+| `src/config.js` | **Every clinic fact**: name, address, phone, WhatsApp, hours, DHA licence, Google rating, map pin. Exports `CLINIC`, `VISIT`, `waLink()`, `telLink()`. |
+| `src/routes.js` | id -> path, title, description. `pathFor`, `pagePathFor`, `idFromPath`. |
+| `src/content.js` | Words for every place: island name, short label, panel title and body, kind (`place`, `hub`, `contact`, `reviews`, `service`). |
+| `src/reviews/videos.js` | The real patient review videos (files in `public/reviews/v/NN.mp4` and `.jpg`). |
+| `src/treatment/data/*.js` | Full content for a designed treatment page (only `veneers.js` so far). |
+
+### Home: loader, curtain, island
+| File | Does |
+|---|---|
+| `index.html` | Loader markup, intro text, island UI. An inline script adds `html.is-return` when you come back from an `/info/` page, so you skip the loader and curtain. |
+| `src/main.js` | Home flow: loader -> Enter -> curtain -> scroll opens it -> island. Wheel, touch and key input. `?p=0..1` freezes the curtain for screenshots. |
+| `src/loader.js` + `src/loading.js` | Loading count. The count runs on a calm, time-based curve (about 5 s) but never reaches 100 until real loading is done (`loading.js` steps). |
+| `src/glass-tooth.js` | 3D glass molar on the loading screen (marching cubes SDF). |
+| `src/cloth-curtain.js` | Curtain as simulated silk cloth (Verlet). Main version. |
+| `src/curtain.js` | Shader curtain, the fallback if the cloth cannot start. |
+| `src/intro.css` | Loader, curtain and intro styles. |
+| `src/world/main.js` | The island: renderer, lights, camera controls, labels, fly-to, side panel, prev/next stepper, history and addresses. `warmUp()` draws every view once before Enter. Answers the BroadcastChannel `'duval'` ping. Exposes `window.duvalWorld` (`ready`, `setIntro`, `open`). |
+| `src/world/planet.js` | Island terrain, paths and water on a small sphere. |
+| `src/world/buildings.js` | The 6 main buildings (clinic, studio, pavilion, pier, lighthouse, cinema), built from boxes and cylinders. `BUILDERS.clinic` is also used on the Contact map. |
+| `src/world/houses.js` | The 9 small treatment houses. |
+| `src/world/props.js` | Kenney and Quaternius nature models scattered around, plus boats. |
+| `src/world/places.js` | Where each place sits (lat/lon on the sphere). |
+| `src/world/bake.js`, `noise.js` | Geometry merging, seeded noise. |
+| `src/world/world.css` | Island UI: chips, panel, stepper, menu. |
+
+### Full pages (`/info/...`)
+| File | Does |
+|---|---|
+| `src/page/render.js` | All page HTML as strings. `renderShell(id)` picks the layout: **reviews** -> `roomShell`, **contact** -> `mapShell`, has a `TREATMENTS` entry -> treatment page, otherwise the generic page (hero, body, blocks, coming soon, prev/next). Header, footer and logo live here. |
+| `src/page/main.js` | Page script: renders in dev, reveal on scroll, "Back to the island" (pings the island tab, else navigates). Loads modules **only if** their section exists: `[data-visit-map]`, `[data-layers]`, `[data-smile]`, `[data-room]`. |
+| `src/page/page.css` | Base tokens (colours, fonts) and the generic page. |
+| `src/reviews/*` | Reviews page: a full-screen "lounge" with a looping row of videos (CSS 3D, no library). |
+| `src/visit/*` | Contact page: full-screen map scroll story. An illustrated Dubai map (`public/visit/dubai-map*.webp`) hands over to a real recoloured MapLibre map, which tilts into 3D on the clinic with the clinic model, route and facade photo. |
+| `src/treatment/*` | Designed treatment pages (see section 5). |
+
+### Treatment page system (`src/treatment/`)
+| File | Does |
+|---|---|
+| `index.js` | `TREATMENTS = { veneers }`. Register new data files here. |
+| `data/veneers.js` | Every word on the veneers page: layer parts, steps, fit, care, FAQ, CTA. |
+| `markup.js` | Pure HTML from a data file: pinned layers section, steps with 3D smile, fit lists, patient videos, care, FAQ, CTA. |
+| `layers.js` | Scroll controllers. `initLayers` picks the active part from scroll; `initSmile` turns which step is in view into the smile's progress. |
+| `layers-scene.js` | Exploded tooth (tooth, bond, veneer) laid out left to right. The active part glows gold; labels follow the parts. |
+| `smile-scene.js` | Six front teeth: natural -> gold design outline -> prepared -> veneers float in -> fitted -> done. |
+| `tooth-parts.js` | Shared 3D: smooth incisor crown, root, veneer/bond shells, materials, glow sprite, `studio()` (renderer + environment + lights). |
+| `treatment.css` | Treatment page styles. Font is **Schibsted Grotesk** (one family, no uppercase labels). |
+
+### Other
+- `public/models/`: CC0 models (credits in `CREDITS.md`).
+- `public/visit/`: facade photo and the two illustrated maps.
+- `public/vendor/maplibre-6.21.0/`: vendored ESM build. It is loaded with `import('/vendor/...')` and Vite ignores it on purpose.
+- `scripts/prep-review-videos.sh`: turns raw videos into `public/reviews/v/NN.mp4` and `.jpg`.
+
+## 5. How to add a designed treatment page (e.g. root canal)
+
+1. Copy `src/treatment/data/veneers.js` to `data/rootcanal.js` and rewrite the words.
+2. Give `layers.parts` the parts to show (`part` names must exist in `layers-scene.js` `buildParts()`).
+3. Add any new 3D parts to `tooth-parts.js` and `layers-scene.js` (for example dentin and pulp for root canal; crown, abutment and screw for implants).
+4. Register the page in `src/treatment/index.js`: `export const TREATMENTS = { veneers, rootcanal };`
+5. `npm run build`. The page at `/info/root-canal-treatment/` now uses the treatment layout automatically.
+
+The smile steps use the stages `asis, design, prep, made, fitted, done`. For a different story, add a scene file and a controller like `initSmile`.
+
+## 6. Page status (December 2026)
+
+**Done:** Contact (map), Reviews (lounge), Ceramic veneers.
+
+**Basic only:**
+- About
+- Smile design
+- Visiting from abroad
+- Treatments hub (a list)
+- Consultation
+- X-ray
+- Root canal
+- Fillings
+- Cleaning
+- Whitening
+- Implants
+- Crowns
+
+**Needs the clinic to confirm:**
+- Area name: "Jumeira First" or "Jumeira 2" (see `config.js`)
+- Opening hours
+- The real WhatsApp number (currently the landline)
+- Instagram handle
+- Team names and titles
+- Microscope claim
+- Typical veneer visits and days
+- Review video details
+- The Contact page has no footer, so the DHA licence line is missing there
+
+## 7. Rules (from the client and owner)
+
+- **Honest content only.** No invented reviews, quotes, prices, names or claims. Write general dental facts as general ("usually", "often"). Use team titles exactly as on the Dubai health register (Dr. Duval Aloush is a **General Dentist**). Mark unknowns `TODO(clinic)`.
+- **No AI-looking design:**
+  - No small uppercase labels above headings.
+  - No slogan headings ending in a full stop.
+  - No grids of same-size cards.
+  - No thin serif paired with a small sans on new pages.
+  - Real 3D and real craft over flat templates.
+- **Writing style:** no em dashes, no emojis, plain words.
+- **Home intro:** never change the curtain opening driver or the `setIntro` mapping in `src/main.js`, and never zoom the camera in during the intro. The owner rejected both.
+- Keep the site **noindex**.
+- Keep it fast: three.js and the 3D modules load only on pages that use them. Every scene renders only while it is on screen.
+
+## 8. Gotchas
+
+- **CSS minifier (lightningcss):** it drops a standalone `translate:` property when the same rule also has `transform`. Put the offsets inside `transform`.
+- **MapLibre:**
+  - `maplibre-gl.css` sets `.maplibregl-map{position:relative}`, so override it for absolutely positioned maps.
+  - Markers get their own `transform`, so animate a wrapper element inside the marker instead.
+- **Glass in three.js:** `transmission` on a transparent canvas samples the empty background and turns grey. Use opacity instead.
+- **Flat shading on bent shapes:** an extruded shape bent afterwards shades flat (big triangles). Build ring meshes instead (see `pillow()` in `tooth-parts.js`).
+- **Headless screenshots:** use a tool outside the repo, `../_tools/shot.mjs`. Use `NOWAIT=1` on pages without the island. Headless Chrome is capped at 30 fps and may show WebGL a moment late.
+- **Contact map:** `scrollRestoration` is set to manual so the scroll story always starts at the top.
+
+## 9. Outside this repo (local only, not public)
+
+In the parent folder `Duval pics/`:
+- `duval-project-brief.md`: client facts and scope.
+- `DUVAL-PROJECT-CONTEXT.md`: private notes; never commit it.
+- `dslr/`: clinic photos.
+- `_assets-3d/`: raw downloads.
+- `_tools/`: screenshot scripts.
+- `DUVAL-PROTOTYPES/`: experiments.
