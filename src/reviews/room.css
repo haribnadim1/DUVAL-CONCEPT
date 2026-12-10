@@ -29,6 +29,9 @@
 .rm-stage { position: relative; width: 100%; height: var(--ch); flex: none;
   perspective: calc(var(--cw) * 4.4); perspective-origin: 50% 46%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .is-dragging .rm-stage { cursor: grabbing; }
+/* A soft dark pool behind the videos only (the room stays as it is), so the cards stand out. */
+.rm-stage::before { content: ''; position: absolute; inset: -22% 0; pointer-events: none;
+  background: radial-gradient(64% 74% at 50% 50%, rgba(8, 6, 4, 0.74), rgba(8, 6, 4, 0.6) 52%, rgba(8, 6, 4, 0.28) 78%, rgba(8, 6, 4, 0) 100%); }
 .rm-row { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; transform-style: preserve-3d;
   transform: rotateY(var(--tilt, 0deg)); opacity: 0; transition: opacity 0.9s var(--ease); }
 .is-ready .rm-row { opacity: 1; }
