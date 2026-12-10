@@ -6,7 +6,7 @@ Read this first in a new session. It says what the site is, where everything liv
 
 Website concept for **Duval Digital Smile Design Polyclinic**, 252 Jumeira Street, Dubai (a dental clinic: veneers, smile design).
 
-- **Home** is a 3D experience: a loading screen (blue, nav on top, a huge "Dr. Duval" wordmark behind a big 3D molar, Enter bottom right), then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). As the curtain opens the island makes one full turn (`spinP` in `src/world/main.js`). After the curtain the camera stays on the whole island (labels and headline in view, `homeDist()` in `src/world/main.js`). Clicking a building flies the camera there and opens a side panel.
+- **Home** is a 3D experience: a loading screen (blue, nav on top, a huge "Dr. Duval" wordmark behind a big 3D molar, Enter bottom right), then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). After the curtain the camera stays on the whole island (labels and headline in view, `homeDist()` in `src/world/main.js`). On phones `measurePhone()` sizes the island to the space below the headline and shifts it there with a camera view offset; labels are kept inside the screen. A returning visitor opening a place address (`/about/` ...) lands on the island unless they came from a View-more page. Clicking a building flies the camera there and opens a side panel.
 - Each panel has a bronze-gold **"View more"** (`.panel__more`), which goes to a normal full page at `/info/<slug>/`.
 
 **Stack**

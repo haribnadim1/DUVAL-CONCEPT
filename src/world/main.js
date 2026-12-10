@@ -28,10 +28,23 @@ const params = new URLSearchParams(location.search);
 const INTRO = document.body.hasAttribute('data-intro');
 let opened = !INTRO;
 let introP = INTRO ? 0 : 1;
-// One full turn of the island as it comes out from behind the curtain (follows the curtain, then eases to rest).
-let spinP = INTRO ? 0 : 1;
 // Home distance fits the whole island on any screen shape (portrait phones need the camera further back).
+// Phones: the island sits in the free space between the headline and the hint at the bottom, sized to fit it
+// (Safari's bars make the visible height vary from about 660 to 960 px). Measured on resize.
+let phoneFit = null;
+function measurePhone() {
+  const w = window.innerWidth, h = window.innerHeight;
+  if (w > 900 || w / h >= 0.85) { phoneFit = null; return; }
+  const intro = document.querySelector('.w-intro');
+  const top = (intro ? intro.getBoundingClientRect().bottom : 220) + 12;
+  const bottom = h - 74;
+  const r = Math.max(110, Math.min(w * 0.46, (bottom - top) / 2));
+  phoneFit = { d: (11.6 * h * 0.5) / (r * Math.tan(THREE.MathUtils.degToRad(16))), offset: (top + bottom) / 2 - h / 2 };
+}
+measurePhone();
+let viewOff = 0, viewDirty = true;
 function homeDist() {
+  if (phoneFit) return phoneFit.d;
   const aspect = window.innerWidth / window.innerHeight;
   const halfV = THREE.MathUtils.degToRad(16);
   const fitW = 11.6 / (Math.tan(halfV) * aspect * 0.94);
@@ -258,7 +271,7 @@ for (const p of MAIN_PLACES) {
 // ---------- Fly-to ----------
 let fly = null;
 let active = null;
-const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+const tmp = new THREE.Vector3();
 
 function cancelFly() { if (fly) { fly = null; controls.enabled = true; } }
 
@@ -470,7 +483,13 @@ let depth = 0;
 // Info pages ask whether the island is still open in another tab (see "Back to the island" in src/page/main.js).
 if ('BroadcastChannel' in window) { const ch = new BroadcastChannel('duval'); ch.onmessage = (m) => { if (m.data === 'island?') ch.postMessage('island!'); }; }
 
-const initialView = (ROUTED ? idFromPath() : params.get('place')) ?? 'home';
+// A place address (/about/ ...) flies there for a first visit (a shared link) and for "Back to the island" from a
+// View-more page. A returning visitor opening the site (phone reopening the tab, address bar autocomplete) lands
+// on the island instead of whichever place they last looked at.
+const fromInfo = (() => { try { const r = new URL(document.referrer); return r.origin === location.origin && r.pathname.startsWith('/info/'); } catch (e) { return false; } })();
+const seenBefore = (() => { try { return !!localStorage.getItem('duval-seen'); } catch (e) { return false; } })();
+const asked = ROUTED ? idFromPath() : params.get('place');
+const initialView = (ROUTED && seenBefore && !fromInfo ? null : asked) ?? 'home';
 if (ROUTED) history.replaceState({ v: initialView, depth: 0 }, '', pathFor(byId[initialView] ? initialView : null) + location.search);
 const viewName = (v) => (v === 'home' ? 'Home' : v === 'island' ? 'Island' : byId[v]?.sub ?? 'Back');
 const parentOf = (v) => (v === 'home' ? null : v === 'island' ? 'home' : byId[v]?.parent ?? 'island');
@@ -482,7 +501,6 @@ function apply(v) {
 }
 /** Go to a view (pushes a history entry on the main site). */
 function go(v, { replace = false } = {}) {
-  if (spinP < 1 && v !== 'island') { spinP = 1; world.rotation.y = 0; }   // places are placed for the island at rest
   if (!v || (v === view && !replace)) { closeMenu(); return; }
   view = v;
   apply(v);
@@ -601,8 +619,13 @@ function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h);
   camera.aspect = w / h;
+  measurePhone();
+  viewDirty = true;
+  controls.maxDistance = Math.max(controls.maxDistance, homeDist() * 1.4);
+  PLACES.forEach((p) => { p.chipW = 0; });
   camera.updateProjectionMatrix();
 }
+document.fonts?.ready.then(() => { measurePhone(); });
 window.addEventListener('resize', resize);
 
 // ---------- Load models, then reveal ----------
@@ -697,11 +720,16 @@ function frame() {
     const k = 1 - (1 - introP) ** 3;
     camera.position.setLength(THREE.MathUtils.lerp(introFar(), homeDist(), k));
   }
-  if (spinP < 1) {
-    if (reduced) spinP = 1;
-    else spinP += ((opened ? 1 : introP) - spinP) * Math.min(1, dt * 1.6);
-    if (spinP > 0.9995) spinP = 1;
-    world.rotation.y = -Math.PI * 2 * (1 - spinP);
+  // Phones: shift the picture so the island sits below the headline (only on the overview; places use the full screen).
+  {
+    const goal = phoneFit && !active && !atHome ? phoneFit.offset : 0;
+    let next = viewOff + (goal - viewOff) * Math.min(1, dt * 4);
+    if (Math.abs(goal - next) < 0.05) next = goal;
+    if (viewDirty || next !== viewOff) {
+      viewOff = next; viewDirty = false;
+      if (Math.abs(viewOff) > 0.05) camera.setViewOffset(window.innerWidth, window.innerHeight, 0, -viewOff, window.innerWidth, window.innerHeight);
+      else camera.clearViewOffset();
+    }
   }
 
   stepFly(dt);
@@ -742,11 +770,13 @@ function frame() {
   const phone = innerWidth <= 900;
   for (const p of PLACES) {
     tmp.copy(p.dir).multiplyScalar(R + p.ground + 1.15).applyMatrix4(world.matrixWorld);
-    const facing = tmp2.copy(p.dir).applyQuaternion(world.quaternion).dot(camDir);
+    const facing = p.dir.dot(camDir);
     tmp.project(camera);
     const x = (tmp.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-tmp.y * 0.5 + 0.5) * window.innerHeight;
-    p.chip.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    const cw = p.chipW || (p.chipW = p.chip.offsetWidth);
+    const xc = Math.min(Math.max(x, cw / 2 + 8), window.innerWidth - cw / 2 - 8);   // keep the whole label on screen
+    p.chip.style.transform = `translate3d(${xc.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     // Treatment houses are labelled once you are closer in (or browsing treatments), so the overview stays calm.
     const svcOk = !p.service || near || active?.hub || active?.service;
     const neighbour = active && active !== p && !(active.hub && p.service) && groupFor(active).includes(p);
