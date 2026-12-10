@@ -38,7 +38,7 @@ function capsule(px, py, pz, ax, ay, az, bx, by, bz, r) {
   return len(pax - bax * h, pay - bay * h, paz - baz * h) - r;
 }
 
-/** Lower molar: a tall rounded crown with four cusps and grooves on top, a neck, and two roots (front and back),
+/** Molar: a tall rounded crown with four cusps and grooves on top, and four roots (a front pair and a back pair),
  *  each bowing out a little then curving in to a blunt tip, with an arch between them. */
 function toothSDF(x, y, z) {
   y += 0.02;
@@ -48,11 +48,12 @@ function toothSDF(x, y, z) {
   d = smin(d, sphere(x, y, z, -0.24, 0.52, 0.18, 0.23), 0.15);
   d = smin(d, sphere(x, y, z, 0.24, 0.52, 0.18, 0.23), 0.15);
   let roots = 1e9;
-  for (const s of [-1, 1]) {
-    // broad at the neck, bowing out a little, then curving in to a rounded tip
-    const upper = roundCone(x, y, z, s * 0.24, 0.0, 0, s * 0.33, -0.4, 0, 0.27, 0.17);
-    const lower = roundCone(x, y, z, s * 0.33, -0.4, 0, s * 0.28, -0.8, 0, 0.17, 0.09);
-    roots = Math.min(roots, smin(upper, lower, 0.18));
+  // Four roots: a front pair and a back pair, each broad at the neck, bowing out a little, then curving in to a rounded tip
+  for (const [sx, sz, long] of [[-1, 1, 1], [1, 1, 1], [-1, -1, 0.92], [1, -1, 0.92]]) {
+    const x0 = sx * 0.25, z0 = sz * 0.19, x1 = sx * 0.33, z1 = sz * 0.28, x2 = sx * 0.29, z2 = sz * 0.25;
+    const upper = roundCone(x, y, z, x0, 0.0, z0, x1, -0.4 * long, z1, 0.19, 0.12);
+    const lower = roundCone(x, y, z, x1, -0.4 * long, z1, x2, -0.8 * long, z2, 0.12, 0.065);
+    roots = Math.min(roots, smin(upper, lower, 0.16));
   }
   d = smin(d, roots, 0.3);
   const grooveA = capsule(x, y, z, -0.36, 0.69, 0, 0.36, 0.69, 0, 0.055);     // grooves on top
@@ -142,7 +143,7 @@ export function createGlassTooth(canvas) {
       look.set(mouseX * 2 - 1, mouseY * 2 - 1);
       group.scale.setScalar(group.userData.scale);
       group.position.set(0, group.userData.y + Math.sin(time * 0.9) * 0.035, 0);
-      group.rotation.set(0.16 + look.y * 0.12, -0.32 + Math.sin(time * 0.3) * 0.22 + look.x * 0.3, -0.04);
+      group.rotation.set(0.2 + look.y * 0.12, -0.62 + Math.sin(time * 0.3) * 0.2 + look.x * 0.3, -0.04);   // turned so all four roots show
       renderer.render(scene, camera);
     },
     dispose() {
