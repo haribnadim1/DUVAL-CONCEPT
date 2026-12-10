@@ -1,4 +1,6 @@
-// Loading screen: real loading progress, with a glass molar and a scan ring behind it (src/glass-tooth.js).
+// Loading screen: a glass molar with a scan ring (src/glass-tooth.js) and a count that climbs slowly and evenly.
+// The count follows its own calm timeline, but it never reaches 100 until everything has really loaded
+// (island built, models in, shaders compiled, every view drawn once), so nothing loads after Enter.
 import { onProgress } from './loading.js';
 
 const el = document.getElementById('ld');
@@ -25,8 +27,10 @@ const STATUS = [
   [0.995, 'Ready'],
 ];
 
-let real = 0;      // true progress 0..1
-let shown = 0;     // displayed, eases toward real, never ahead
+const DURATION = 5.2;   // seconds the count takes from 0 to 100 when loading is quick
+const MAX_SPEED = 0.32; // most the count may climb per second (so it never races)
+let real = 0;           // true progress 0..1
+let shown = 0;          // displayed
 let resolveReady;
 export const loaded = new Promise((r) => { resolveReady = r; });
 let isReady = false;
@@ -47,11 +51,17 @@ function label(p) {
 const t0 = performance.now();
 let last = t0;
 function tick(now) {
-  // Time-based easing, so the number keeps pace even if frames are throttled.
-  const dt = Math.min(0.25, (now - last) / 1000);
+  // Time-based, so the count keeps its pace even if frames are throttled.
+  const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));   // a frame stamp can predate t0
   last = now;
-  shown += (real - shown) * (reduced ? 1 : 1 - Math.exp(-dt * 4.5));
-  if (real - shown < 0.0015) shown = real;
+  const u = Math.min(1, Math.max(0, (now - t0) / 1000 / DURATION));
+  const pace = 0.5 - 0.5 * Math.cos(Math.PI * u);          // soft start, soft finish
+  // While loading is still going, hold just short of the end and creep with the real work.
+  const limit = real >= 1 ? 1 : 0.9 + 0.08 * real;
+  const goal = reduced ? (real >= 1 ? 1 : real) : Math.min(pace, limit);
+  if (reduced) shown = goal;
+  else if (goal > shown) shown = Math.min(goal, shown + Math.max(0.02, (goal - shown) * 3) * dt, shown + MAX_SPEED * dt);
+  if (goal >= 1 && 1 - shown < 0.002) shown = 1;
   mx += (mouseX - mx) * 0.05; my += (mouseY - my) * 0.05;
   label(shown);
   tooth?.render({ time: reduced ? 0 : (now - t0) / 1000, mouseX: mx, mouseY: my });

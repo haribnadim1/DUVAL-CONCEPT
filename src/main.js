@@ -120,7 +120,8 @@ function frame(now) {
 
   // Last stretch: panels slide off-screen, then the island is handed over.
   intro.style.setProperty('--exit', smooth(0.82, 1, o).toFixed(3));
-  if (current >= 0.999 && freeze === null) finish();
+  // The panels are already off screen well before the easing tail ends; hand over then, so the island never waits.
+  if (current >= 0.97 && freeze === null) finish();
 
   requestAnimationFrame(frame);
 }
@@ -130,5 +131,8 @@ function finish() {
   finished = true;
   window.duvalWorld?.open();
   intro.classList.add('is-gone');
-  setTimeout(() => { intro.hidden = true; curtain?.dispose?.(); curtain = null; }, 1200);
+  setTimeout(() => { intro.hidden = true; }, 1200);
+  // Free the curtain's GPU memory once the camera has landed and the page is idle (not mid-glide).
+  const c = curtain; curtain = null;
+  setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => c?.dispose?.(), { timeout: 2000 }), 4500);
 }

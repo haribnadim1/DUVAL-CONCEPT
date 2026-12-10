@@ -63,7 +63,7 @@ a { color: inherit; }
 /* Labels */
 .labels { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
 .chip { position: absolute; left: 0; top: 0; pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 8px;
-  border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.92); /* no backdrop blur: 15 blurred labels over WebGL cost frames */
   box-shadow: 0 6px 20px rgba(11, 34, 54, 0.12); font: 500 12.5px/1 var(--sans); color: var(--ink); cursor: pointer; white-space: nowrap;
   transition: opacity 0.35s, scale 0.35s; }
 .chip.is-hidden { opacity: 0; scale: 0.9; pointer-events: none; }

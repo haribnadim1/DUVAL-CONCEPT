@@ -97,9 +97,13 @@ manager.onProgress = (_u, l, t) => { loaded = l / Math.max(t, 25); LOAD.models.s
 // Let the loading screen paint before the heavy island build.
 await new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); });
 
+// The build is split into pieces with a painted frame between them, so the loading screen never freezes.
+const breathe = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 world.add(buildTerrain());
+await breathe();
 world.add(buildWater(uniforms));
 LOAD.terrain.done();
+await breathe();
 
 // The pier points at the deepest nearby water.
 function seawardHeading(dir) {
@@ -116,7 +120,9 @@ function seawardHeading(dir) {
 
 // Buildings
 const clickables = [];
+let built = 0;
 for (const p of PLACES) {
+  if (built++ % 3 === 0) await breathe();
   const b = bake((BUILDERS[p.building] ?? HOUSES[p.building])());
   b.scale.setScalar(BUILDING_SCALE[p.building] ?? HOUSE_SCALE[p.building]);
   const g = new THREE.Group();
@@ -612,10 +618,47 @@ Promise.all([buildProps(manager, uniforms), buildBoats(manager)]).then(([props, 
   return renderer.compileAsync(scene, camera);
 }).catch((err) => { console.error(err); }).then(() => {
   LOAD.compile.done();
-  renderFrame();
+  return warmUp();
+}).then(() => {
   let fin = false; const finish = () => { if (!fin) { fin = true; LOAD.frame.done(); done(); } };
   requestAnimationFrame(finish); setTimeout(finish, 120);
 });
+
+/**
+ * While the loading screen is up, draw the island once from all sides and close to the clinic, one view per frame.
+ * Anything the GPU only prepares the first time it is seen (textures, shadow shaders, far-side objects) is done
+ * now, so nothing has to be prepared while the curtain opens or the camera glides.
+ */
+function warmUp() {
+  const saved = { pos: camera.position.clone(), up: camera.up.clone(), q: camera.quaternion.clone() };
+  const views = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    views.push(new THREE.Vector3(Math.sin(a), 0.35 * (i % 2 ? 1 : -1), Math.cos(a)).normalize().multiplyScalar(homeDist()));
+  }
+  const clinic = PLACES.find((p) => p.id === 'clinic');
+  views.push(clinic.dir.clone().multiplyScalar(R + 7));
+  let i = 0;
+  return new Promise((resolve) => {
+    const next = () => {
+      if (i >= views.length) {
+        camera.position.copy(saved.pos); camera.up.copy(saved.up); camera.quaternion.copy(saved.q);
+        renderer.shadowMap.needsUpdate = true;
+        renderFrame();
+        resolve();
+        return;
+      }
+      camera.position.copy(views[i]);
+      camera.lookAt(0, 0, 0);
+      renderer.shadowMap.needsUpdate = true;
+      renderFrame();
+      LOAD.frame.set((i + 1) / (views.length + 1));
+      i++;
+      requestAnimationFrame(next);
+    };
+    requestAnimationFrame(next);
+  });
+}
 
 let ready = false;
 function done() {
@@ -629,7 +672,7 @@ const timer = new THREE.Timer(); // THREE.Clock is deprecated since r183
 timer.connect(document);          // pauses cleanly while the tab is hidden
 const camDir = new THREE.Vector3();
 const lastShadowDir = new THREE.Vector3();
-let frameNo = 0, perfAcc = 0, perfN = 0;
+let frameNo = 0, perfAcc = 0, perfN = 0, perfFrom = 0;
 let shown = 0;
 const _side = new THREE.Vector3(), _up = new THREE.Vector3();
 function frame() {
@@ -662,7 +705,7 @@ function frame() {
   const moved = lastShadowDir.angleTo(camDir) > 0.004;
   if ((moved && frameNo % 2 === 0) || frameNo % 12 === 0 || frameNo < 3) { renderer.shadowMap.needsUpdate = true; lastShadowDir.copy(camDir); }
   // Adaptive resolution: if frames are slow for a second, render fewer pixels.
-  if (ready && opened) {
+  if (ready && opened && !fly && performance.now() > perfFrom) {
     perfAcc += dt; perfN++;
     if (perfAcc > 1.2) {
       const avg = perfAcc / perfN;
@@ -728,7 +771,8 @@ const api = {
     controls.enabled = true;
     document.documentElement.classList.add('is-open');
     // After a moment on the whole island, glide down to the real facade (or straight to a shared link).
-    setTimeout(() => { if (!active && !fly) go(initialView, { replace: true }); }, initialView === 'home' ? 700 : 250);
+    setTimeout(() => { if (!active && !fly) go(initialView, { replace: true }); }, initialView === 'home' ? 260 : 120);
+    perfFrom = performance.now() + 3500;   // judge the frame rate only once things have settled
   },
   focusHome,
   go,
