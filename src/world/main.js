@@ -610,7 +610,7 @@ function resize() {
   measurePhone();
   viewDirty = true;
   controls.maxDistance = Math.max(controls.maxDistance, homeDist() * 1.4);
-  PLACES.forEach((p) => { p.chipW = 0; });
+  PLACES.forEach((p) => { p.chipW = 0; p.chipH = 0; });
   camera.updateProjectionMatrix();
 }
 document.fonts?.ready.then(() => { measurePhone(); });
@@ -756,6 +756,7 @@ function frame() {
   // Labels: project, hide on the far side.
   const near = camera.position.length() < homeDist() * 0.72;
   const phone = innerWidth <= 900;
+  const onLabels = [];
   for (const p of PLACES) {
     tmp.copy(p.dir).multiplyScalar(R + p.ground + 1.15).applyMatrix4(world.matrixWorld);
     const facing = p.dir.dot(camDir);
@@ -764,14 +765,29 @@ function frame() {
     const y = (-tmp.y * 0.5 + 0.5) * window.innerHeight;
     const cw = p.chipW || (p.chipW = p.chip.offsetWidth);
     const xc = Math.min(Math.max(x, cw / 2 + 8), window.innerWidth - cw / 2 - 8);   // keep the whole label on screen
-    p.chip.style.transform = `translate3d(${xc.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     // Treatment houses are labelled once you are closer in (or browsing treatments), so the overview stays calm.
     const svcOk = !p.service || near || active?.hub || active?.service;
     const neighbour = active && active !== p && !(active.hub && p.service) && groupFor(active).includes(p);
     const free = !active || (phone ? y < innerHeight * 0.42 : x < innerWidth - 470);   // not under the panel
     const vis = svcOk && facing > (p.service ? 0.42 : 0.25) && ready && opened && (!active || active === p || (active.hub && p.service) || neighbour) && (!atHome || p.id === 'clinic') && y > 76 && free;
-    p.chip.classList.toggle('is-hidden', !vis);
-    p.chip.classList.toggle('is-near', !!neighbour && vis);
+    if (vis) onLabels.push({ p, xc, y, cw, rank: (active === p ? 2 : 0) + (p.service ? 0 : 1) + facing });
+    else { p.chip.classList.add('is-hidden'); p.chip.classList.remove('is-near'); p.chip.style.transform = `translate3d(${xc.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`; }
+    p.neighbour = !!neighbour;
+  }
+  // Labels must not sit on top of each other: the more important one keeps its spot, the other moves up a row
+  // if that is free, else it hides until the view changes.
+  onLabels.sort((a, b) => b.rank - a.rank);
+  const placed = [];
+  const hits = (x, y, w, h) => placed.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < (q.h + h) / 2 + 3);
+  for (const s of onLabels) {
+    const h = s.p.chipH || (s.p.chipH = s.p.chip.offsetHeight || 30);
+    let y = s.y;
+    if (hits(s.xc, y - h / 2, s.cw, h)) y = hits(s.xc, y - h * 1.5 - 4, s.cw, h) || y - h - 4 < 76 + h ? null : y - h - 4;
+    s.p.chip.classList.toggle('is-hidden', y === null);
+    s.p.chip.classList.toggle('is-near', s.p.neighbour && y !== null);
+    if (y === null) { s.p.chip.style.transform = `translate3d(${s.xc.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) translate(-50%, -100%)`; continue; }
+    placed.push({ x: s.xc, y: y - h / 2, w: s.cw, h });
+    s.p.chip.style.transform = `translate3d(${s.xc.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
   }
 
   renderFrame();

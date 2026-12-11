@@ -94,7 +94,16 @@ export async function createLayersScene(canvas, order, { layout = 'side', accent
     const d = Math.max((size.y * room) / (2 * tan), (size.x * 1.25) / (2 * tan * camera.aspect)) + size.z * 0.5;
     camera.position.set(center.x, center.y + d * 0.2, center.z + d);
     camera.lookAt(center.x, center.y + size.y * (layout === 'up' ? -0.02 : 0.1), center.z);
+    camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    // 'up' layout: labels sit left of the parts. On narrow screens move the parts right until the labels fit.
+    if (layout === 'up') {
+      const need = width < 560 ? 170 : 200;   // line (52 px) plus the longest label
+      camera.updateMatrixWorld(true);
+      const minX = Math.min(...items.map((it) => { v3.copy(it.anchor); it.holder.localToWorld(v3); v3.project(camera); return (v3.x * 0.5 + 0.5) * width; }));
+      const move = Math.min(Math.max(0, need - minX), width * 0.22);
+      if (move > 0) { camera.setViewOffset(width, height, -move, 0, width, height); camera.updateProjectionMatrix(); }
+    }
   }
   resize();
 

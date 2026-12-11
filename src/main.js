@@ -8,7 +8,6 @@ import '@fontsource-variable/albert-sans/index.css';
 import './intro.css';
 import { createCurtain } from './curtain.js'; // fallback if the cloth cannot start
 import { entered } from './loader.js';
-import { idFromPath } from './routes.js';
 
 // The island loads in the background while the loading screen draws.
 import('./world/main.js');
@@ -86,8 +85,7 @@ function markReady() {
   ready = true;
   root.classList.add('intro-ready');
   if (freeze !== null) target = freeze;
-  // Someone opened a shared link (/ceramic-veneers/ ...): play the curtain for them and take them there.
-  else if (idFromPath()) setTimeout(openAll, 350);
+  // A shared link (/ceramic-veneers/ ...) gets the same intro as the home page: the visitor opens the curtain.
 }
 
 const t0 = performance.now();
