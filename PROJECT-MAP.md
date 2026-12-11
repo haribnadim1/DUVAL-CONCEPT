@@ -59,8 +59,8 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 | `index.html` | Loader markup, intro text, island UI. An inline script adds `html.is-return` when you come back from an `/info/` page or have seen the intro before (`localStorage` `duval-seen`, set when the curtain opens), so you skip the loader and curtain. Add `?intro` to the address to see them again. |
 | `src/main.js` | Home flow: loader -> Enter -> curtain -> scroll opens it -> island. Wheel, touch and key input. `?p=0..1` freezes the curtain for screenshots. |
 | `src/loader.js` + `src/loading.js` | Loading count. The count runs on a calm, time-based curve (about 5 s) but never reaches 100 until real loading is done (`loading.js` steps). |
-| `src/glass-tooth.js` | 3D molar on the loading screen (marching cubes SDF): a molar with four slim straight roots (front pair and back pair), frosted blue with a pink rim. Transparent canvas; the background and wordmark are HTML in `index.html`. |
-| `src/cloth-curtain.js` | Curtain as simulated silk cloth (Verlet). Main version. |
+| `src/glass-tooth.js` | 3D molar on the loading screen (marching cubes SDF): a molar after the owner's reference: smooth wide crown, four thick rounded roots (front pair, back pair close together so it reads as a middle lobe), frosted blue with a pink rim. Transparent canvas; the background and wordmark are HTML in `index.html`. |
+| `src/cloth-curtain.js` | Curtain as simulated silk cloth (Verlet), in the loading screen's blue. Main version. |
 | `src/curtain.js` | Shader curtain, the fallback if the cloth cannot start. |
 | `src/intro.css` | Loader, curtain and intro styles. |
 | `src/world/main.js` | The island: renderer, lights, camera controls, labels, fly-to, side panel, prev/next stepper, history and addresses. `warmUp()` draws every view once before Enter. Answers the BroadcastChannel `'duval'` ping. Exposes `window.duvalWorld` (`ready`, `setIntro`, `open`). |

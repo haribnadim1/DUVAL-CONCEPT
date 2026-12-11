@@ -50,8 +50,8 @@ void main() {
   vec3 V = vec3(0.0, 0.0, 1.0);
   vec3 T = normalize(vec3(0.0, 1.0, 0.0) - N * N.y);   // threads run down the drop
 
-  vec3 albedo = vec3(0.020, 0.072, 0.135);   // deep Duval navy
-  vec3 sheen  = vec3(0.50, 0.86, 0.95);      // teal-white silk highlight
+  vec3 albedo = vec3(0.36, 0.62, 1.00);      // the loading screen's blue (#3a6799 to #4677ab) once lit
+  vec3 sheen  = vec3(0.66, 0.80, 1.00);      // white-blue silk highlight
   vec3 col = vec3(0.0);
 
   // Key spotlight from the right, following the cursor a little.
@@ -64,7 +64,7 @@ void main() {
   float th = dot(T, H);
   float aniso = pow(sqrt(max(1.0 - th * th, 0.0)), 50.0);
   float tight = pow(max(dot(N, H), 0.0), 60.0);
-  col += albedo * diff * (0.35 + 3.2 * spot) * vec3(0.75, 0.95, 1.1);
+  col += albedo * diff * (0.42 + 1.1 * spot) * vec3(0.75, 0.95, 1.1);
   col += sheen * (aniso * 0.42 + tight * 0.7) * (0.09 + 1.2 * spot);
 
   // Soft fill from the upper left.
@@ -78,14 +78,14 @@ void main() {
   col *= mix(0.3, 1.0, ao);
 
   // Darker at the rod and at the floor, rolled hem on the inner edge.
-  col *= mix(0.35, 1.0, smoothstep(0.0, 0.16, vV));
+  col *= mix(0.55, 1.0, smoothstep(0.0, 0.16, vV));
   col *= mix(1.0, 0.55, smoothstep(0.78, 1.0, vV));
   col = mix(col, col * 0.45, smoothstep(0.985, 1.0, vU));
 
   // Film grain, vignette, gentle filmic curve.
   col += (hash(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * 0.018;
   float vig = smoothstep(1.25, 0.35, length((p - 0.5) * vec2(1.1, 1.3)));
-  col *= mix(0.55, 1.0, vig);
+  col *= mix(0.72, 1.0, vig);
   col = col / (1.0 + col * 0.6);
   col = pow(max(col, 0.0), vec3(0.92));
   gl_FragColor = vec4(col, 1.0);

@@ -64,8 +64,8 @@ vec3 shadePanel(float u, float v, float panelW, float seed, vec2 p, float aspect
   vec3 V = vec3(0.0, 0.0, 1.0);
   vec3 T = normalize(vec3(0.0, 1.0, dy)); // threads run down the drop
 
-  vec3 albedo = vec3(0.020, 0.072, 0.135);   // deep Duval navy
-  vec3 sheen  = vec3(0.50, 0.86, 0.95);      // teal-white silk highlight
+  vec3 albedo = vec3(0.10, 0.20, 0.34);      // the loading screen's blue
+  vec3 sheen  = vec3(0.66, 0.80, 1.00);      // white-blue silk highlight
   vec3 col = vec3(0.0);
 
   // Key spotlight from the right, following the cursor a little.

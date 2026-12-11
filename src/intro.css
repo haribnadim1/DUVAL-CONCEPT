@@ -16,7 +16,7 @@
 .no-webgl .intro__fallback { display: block; position: absolute; inset: 0; pointer-events: none; }
 .no-webgl .intro__fallback i { position: absolute; top: 0; bottom: 0; width: 50%;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 18%, transparent 80%, rgba(0, 0, 0, 0.5)),
-    repeating-linear-gradient(90deg, #04101c 0, #0b2a44 2.2vw, #1a4c6c 3.3vw, #0b2a44 4.4vw, #04101c 5.6vw); }
+    repeating-linear-gradient(90deg, #22446a 0, #3a6799 2.2vw, #5a88bd 3.3vw, #3a6799 4.4vw, #22446a 5.6vw); }
 .no-webgl .intro__fallback i:first-child { left: 0; transform: translateX(calc(var(--open, 0) * -72%)); }
 .no-webgl .intro__fallback i:last-child { right: 0; transform: translateX(calc(var(--open, 0) * 72%)); }
 

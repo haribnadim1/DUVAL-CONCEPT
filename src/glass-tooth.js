@@ -10,7 +10,6 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const len = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-const smax = (a, b, k) => -smin(-a, -b, k);
 
 function ellipsoid(px, py, pz, cx, cy, cz, rx, ry, rz) {
   const x = px - cx, y = py - cy, z = pz - cz;
@@ -32,30 +31,22 @@ function roundCone(px, py, pz, ax, ay, az, bx, by, bz, r1, r2) {
   return (Math.sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
 }
 
-function capsule(px, py, pz, ax, ay, az, bx, by, bz, r) {
-  const pax = px - ax, pay = py - ay, paz = pz - az, bax = bx - ax, bay = by - ay, baz = bz - az;
-  const h = THREE.MathUtils.clamp((pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz), 0, 1);
-  return len(pax - bax * h, pay - bay * h, paz - baz * h) - r;
-}
-
-/** Molar: a tall rounded crown with four cusps and grooves on top, and four roots (a front pair and a back pair),
- *  each bowing out a little then curving in to a blunt tip, with an arch between them. */
+/** Molar, after the reference the owner chose: a wide smooth crown with soft rounded cusps (no grooves),
+ *  flowing straight down into four thick rounded roots (a front pair, and a shorter back pair that peeks
+ *  between them), with a rounded arch where the roots part. */
 function toothSDF(x, y, z) {
   y += 0.02;
-  let d = ellipsoid(x, y, z, 0, 0.3, 0, 0.56, 0.38, 0.46);                     // crown
-  d = smin(d, sphere(x, y, z, -0.24, 0.52, -0.18, 0.23), 0.15);               // cusps
-  d = smin(d, sphere(x, y, z, 0.24, 0.52, -0.18, 0.23), 0.15);
-  d = smin(d, sphere(x, y, z, -0.24, 0.52, 0.18, 0.23), 0.15);
-  d = smin(d, sphere(x, y, z, 0.24, 0.52, 0.18, 0.23), 0.15);
+  let d = ellipsoid(x, y, z, 0, 0.3, 0, 0.62, 0.42, 0.5);                      // crown
+  d = smin(d, sphere(x, y, z, -0.28, 0.54, 0.14, 0.27), 0.17);                 // soft cusps, a gentle dip between
+  d = smin(d, sphere(x, y, z, 0.28, 0.54, 0.14, 0.27), 0.17);
+  d = smin(d, sphere(x, y, z, -0.25, 0.47, -0.16, 0.27), 0.22);
+  d = smin(d, sphere(x, y, z, 0.25, 0.47, -0.16, 0.27), 0.22);
   let roots = 1e9;
-  // Four slim roots (front pair and back pair): each a plain straight taper to a rounded tip
-  for (const [sx, sz, long] of [[-1, 1, 1], [1, 1, 1], [-1, -1, 0.92], [1, -1, 0.92]]) {
-    roots = Math.min(roots, roundCone(x, y, z, sx * 0.25, 0.02, sz * 0.19, sx * 0.3, -0.76 * long, sz * 0.23, 0.125, 0.065));
+  // Front pair wide apart; the back pair sits close together so from the front it reads as one lobe in the middle.
+  for (const [sx, sz, long, w] of [[-1, 1, 1, 1], [1, 1, 1, 1], [-1, -1, 0.8, 0.42], [1, -1, 0.8, 0.42]]) {
+    roots = Math.min(roots, roundCone(x, y, z, sx * 0.31 * w, 0.06, sz * 0.18, sx * 0.25 * w, -0.71 * long, sz * 0.15, 0.27, 0.13));
   }
-  d = smin(d, roots, 0.12);
-  const grooveA = capsule(x, y, z, -0.36, 0.69, 0, 0.36, 0.69, 0, 0.055);     // grooves on top
-  const grooveB = capsule(x, y, z, 0, 0.69, -0.3, 0, 0.69, 0.3, 0.055);
-  return smax(d, -smin(grooveA, grooveB, 0.05), 0.06);
+  return smin(d, roots, 0.3);
 }
 
 function buildTooth(material, resolution) {
@@ -110,7 +101,7 @@ export function createGlassTooth(canvas) {
 
   // No transmission: on a transparent canvas it would sample the empty background and turn grey.
   const frosted = new THREE.MeshPhysicalMaterial({
-    color: '#3a8ddb', roughness: 0.4, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.24,
+    color: '#4a87cf', roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.24,
     sheen: 0.3, sheenColor: '#ffb8cc', sheenRoughness: 0.35, iridescence: 0.2, iridescenceIOR: 1.3,
     envMapIntensity: 0.9,
   });
@@ -140,7 +131,7 @@ export function createGlassTooth(canvas) {
       look.set(mouseX * 2 - 1, mouseY * 2 - 1);
       group.scale.setScalar(group.userData.scale);
       group.position.set(0, group.userData.y + Math.sin(time * 0.9) * 0.035, 0);
-      group.rotation.set(0.2 + look.y * 0.12, -0.62 + Math.sin(time * 0.3) * 0.2 + look.x * 0.3, -0.04);   // turned so all four roots show
+      group.rotation.set(0.2 + look.y * 0.12, -0.14 + Math.sin(time * 0.3) * 0.16 + look.x * 0.3, -0.04);   // nearly front on, the back roots peeking between the front pair
       renderer.render(scene, camera);
     },
     dispose() {
