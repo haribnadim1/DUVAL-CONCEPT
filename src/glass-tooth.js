@@ -115,11 +115,20 @@ export function createGlassTooth(canvas) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    // Tooth: about 58% of the height on wide screens (less on narrow ones), sitting low so the wordmark shows above it.
     const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
     const fitW = (viewH * camera.aspect) / 2.1;
     group.userData.scale = Math.min((viewH * 0.56) / 1.62, fitW);
     group.userData.y = camera.aspect < 0.8 ? viewH * 0.05 : -viewH * 0.085;
+    // With the lit "duvʌl" letters behind (index.html .ld__word, viewBox -1 -67 100 88): the tooth stands in the gap
+    // between the tall d and l stems, resting on the u v ʌ, like the sign framing the window on the facade.
+    const word = document.querySelector('.ld__word')?.getBoundingClientRect();
+    if (word && word.width > 0 && h > 0) {
+      const unit = word.width / 100, px = viewH / h;                    // px per letter unit, world units per px
+      const rowTop = word.top + 67 * unit;                               // top of the short letters
+      const toothPx = Math.min((74 * unit * 0.82) / 0.8, 66 * unit * 0.94);   // fits between the stems (tooth is ~0.8 as wide as tall)
+      group.userData.scale = (toothPx * px) / 1.62;
+      group.userData.y = (h / 2 - (rowTop - toothPx * 0.53)) * px;
+    }
   }
   resize();
   window.addEventListener('resize', resize);
