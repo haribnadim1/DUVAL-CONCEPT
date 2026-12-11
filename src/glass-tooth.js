@@ -10,6 +10,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const len = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const smax = (a, b, k) => -smin(-a, -b, k);
 
 function ellipsoid(px, py, pz, cx, cy, cz, rx, ry, rz) {
   const x = px - cx, y = py - cy, z = pz - cz;
@@ -31,22 +32,29 @@ function roundCone(px, py, pz, ax, ay, az, bx, by, bz, r1, r2) {
   return (Math.sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
 }
 
-/** Molar, after the reference the owner chose: a wide smooth crown with soft rounded cusps (no grooves),
- *  flowing straight down into four thick rounded roots (a front pair, and a shorter back pair that peeks
- *  between them), with a rounded arch where the roots part. */
+function capsule(px, py, pz, ax, ay, az, bx, by, bz, r) {
+  const pax = px - ax, pay = py - ay, paz = pz - az, bax = bx - ax, bay = by - ay, baz = bz - az;
+  const h = THREE.MathUtils.clamp((pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz), 0, 1);
+  return len(pax - bax * h, pay - bay * h, paz - baz * h) - r;
+}
+
+/** Molar, after the owner's reference sheet (front, side, top and bottom views): a tall crown that bulges at the sides
+ *  and narrows a little at the neck, four rounded cusps at the corners with faint grooves crossing between them,
+ *  a short trunk, then four tapering roots, one under each corner, with a high rounded arch where they part. */
 function toothSDF(x, y, z) {
-  y += 0.02;
-  let d = ellipsoid(x, y, z, 0, 0.3, 0, 0.62, 0.42, 0.5);                      // crown
-  d = smin(d, sphere(x, y, z, -0.28, 0.54, 0.14, 0.27), 0.17);                 // soft cusps, a gentle dip between
-  d = smin(d, sphere(x, y, z, 0.28, 0.54, 0.14, 0.27), 0.17);
-  d = smin(d, sphere(x, y, z, -0.25, 0.47, -0.16, 0.27), 0.22);
-  d = smin(d, sphere(x, y, z, 0.25, 0.47, -0.16, 0.27), 0.22);
-  let roots = 1e9;
-  // Front pair wide apart; the back pair sits close together so from the front it reads as one lobe in the middle.
-  for (const [sx, sz, long, w] of [[-1, 1, 1, 1], [1, 1, 1, 1], [-1, -1, 0.8, 0.42], [1, -1, 0.8, 0.42]]) {
-    roots = Math.min(roots, roundCone(x, y, z, sx * 0.31 * w, 0.06, sz * 0.18, sx * 0.25 * w, -0.71 * long, sz * 0.15, 0.27, 0.13));
+  y += 0.03;
+  let d = ellipsoid(x, y, z, 0, 0.33, 0, 0.6, 0.4, 0.54);                      // crown
+  for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+    d = smin(d, sphere(x, y, z, sx * 0.27, 0.56, sz * 0.24, 0.26), 0.18);      // cusps
   }
-  return smin(d, roots, 0.3);
+  d = smin(d, ellipsoid(x, y, z, 0, 0.02, 0, 0.47, 0.24, 0.41), 0.2);         // root trunk, a little narrower than the crown
+  let roots = 1e9;
+  for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+    roots = Math.min(roots, roundCone(x, y, z, sx * 0.3, 0.02, sz * 0.22, sx * 0.23, -0.8, sz * 0.17, 0.22, 0.085));
+  }
+  d = smin(d, roots, 0.2);
+  const grooves = Math.min(capsule(x, y, z, -0.3, 0.79, 0, 0.3, 0.79, 0, 0.04), capsule(x, y, z, 0, 0.79, -0.27, 0, 0.79, 0.27, 0.04));
+  return smax(d, -grooves, 0.08);                                               // faint fissures across the top
 }
 
 function buildTooth(material, resolution) {
@@ -101,7 +109,7 @@ export function createGlassTooth(canvas) {
 
   // No transmission: on a transparent canvas it would sample the empty background and turn grey.
   const frosted = new THREE.MeshPhysicalMaterial({
-    color: '#4a87cf', roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.24,
+    color: '#5592da', roughness: 0.38, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.24,
     sheen: 0.3, sheenColor: '#ffb8cc', sheenRoughness: 0.35, iridescence: 0.2, iridescenceIOR: 1.3,
     envMapIntensity: 0.9,
   });
@@ -117,7 +125,7 @@ export function createGlassTooth(canvas) {
     camera.updateProjectionMatrix();
     const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
     const fitW = (viewH * camera.aspect) / 2.1;
-    group.userData.scale = Math.min((viewH * 0.56) / 1.62, fitW);
+    group.userData.scale = Math.min((viewH * 0.56) / 1.7, fitW);
     group.userData.y = camera.aspect < 0.8 ? viewH * 0.05 : -viewH * 0.085;
     // With the lit "duvʌl" letters behind (index.html .ld__word, viewBox -1 -67 100 88): the tooth stands in the gap
     // between the tall d and l stems, resting on the u v ʌ, like the sign framing the window on the facade.
@@ -126,7 +134,7 @@ export function createGlassTooth(canvas) {
       const unit = word.width / 100, px = viewH / h;                    // px per letter unit, world units per px
       const rowTop = word.top + 67 * unit;                               // top of the short letters
       const toothPx = Math.min((74 * unit * 0.82) / 0.8, 66 * unit * 0.94);   // fits between the stems (tooth is ~0.8 as wide as tall)
-      group.userData.scale = (toothPx * px) / 1.62;
+      group.userData.scale = (toothPx * px) / 1.7;
       group.userData.y = (h / 2 - (rowTop - toothPx * 0.53)) * px;
     }
   }
@@ -134,13 +142,21 @@ export function createGlassTooth(canvas) {
   window.addEventListener('resize', resize);
 
   const look = new THREE.Vector2();
+  // Turning: the pointer steers. Right of centre the tooth keeps turning slowly to the right, left of centre to the left,
+  // faster the further out (at most about a quarter turn every 4 s); near the middle it just floats.
+  let yaw = -0.14, spin = 0, last = 0;
   return {
     /** time in seconds; mouseX/mouseY in 0..1 (already eased). */
     render({ time, mouseX = 0.5, mouseY = 0.5 }) {
       look.set(mouseX * 2 - 1, mouseY * 2 - 1);
+      const dt = Math.min(Math.max(time - last, 0), 0.1);
+      last = time;
+      const side = Math.sign(look.x) * Math.max(Math.abs(look.x) - 0.12, 0) / 0.88;   // small dead zone in the middle
+      spin += (side * 0.42 - spin) * Math.min(dt * 1.6, 1);                           // eases in and out, no jolts
+      yaw += spin * dt;
       group.scale.setScalar(group.userData.scale);
-      group.position.set(0, group.userData.y + Math.sin(time * 0.9) * 0.035, 0);
-      group.rotation.set(0.2 + look.y * 0.12, -0.14 + Math.sin(time * 0.3) * 0.16 + look.x * 0.3, -0.04);   // nearly front on, the back roots peeking between the front pair
+      group.position.set(0, group.userData.y + Math.sin(time * 0.9) * 0.035, 0);       // slow hover
+      group.rotation.set(0.2 + look.y * 0.12, yaw + Math.sin(time * 0.3) * 0.08, -0.04);
       renderer.render(scene, camera);
     },
     dispose() {
