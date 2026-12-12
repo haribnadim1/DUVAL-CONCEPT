@@ -32,11 +32,14 @@ let introP = INTRO ? 0 : 1;
 // Phones: the island sits in the free space between the headline and the hint at the bottom, sized to fit it
 // (Safari's bars make the visible height vary from about 660 to 960 px). Measured on resize.
 let phoneFit = null;
+let barTop = Infinity;
 function measurePhone() {
   const w = window.innerWidth, h = window.innerHeight;
+  const bar = w <= 900 ? document.getElementById('placeNav')?.getBoundingClientRect() : null;
+  barTop = bar?.height ? bar.top : Infinity;   // phones: the places bar along the bottom
   if (w > 900 || w / h >= 0.85) { phoneFit = null; return; }
   const top = 84;   // below the top bar
-  const bottom = h - 74;
+  const bottom = Number.isFinite(barTop) ? barTop - 12 : h - 92;
   const r = Math.max(110, Math.min(w * 0.46, (bottom - top) / 2));
   phoneFit = { d: (11.6 * h * 0.5) / (r * Math.tan(THREE.MathUtils.degToRad(16))), offset: (top + bottom) / 2 - h / 2 };
 }
@@ -250,14 +253,22 @@ for (const p of PLACES) {
   const b = document.createElement('button');
   b.className = p.service ? 'chip chip--svc' : 'chip';
   b.type = 'button';
+  // What the place is comes first ("Contact"); the building's island name follows, small ("The lighthouse").
   b.innerHTML = p.service
     ? `<span class="chip__dot"></span><span class="chip__name">${p.sub}</span>`
-    : `<span class="chip__dot"></span><span class="chip__n">${p.n}</span><span class="chip__name">${p.name}</span><span class="chip__sub">${p.sub}</span>`;
+    : `<span class="chip__dot"></span><span class="chip__name">${p.sub}</span><span class="chip__sub">${p.name}</span>`;
+  if (!p.service) { b.setAttribute('aria-label', `${p.sub} (${p.name})`); b.style.setProperty('--i', MAIN_PLACES.indexOf(p)); }
   b.addEventListener('click', () => go(p.id));
+  // Pointing at a label lifts its building too (mouse only; touch fires pointerenter as well).
+  b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') chipHover = p; });
+  b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && chipHover === p) chipHover = null; });
   labelsEl.appendChild(b);
   p.chip = b;
 }
 const navEl = $('#placeNav');
+const markEnd = () => navEl.classList.toggle('is-end', navEl.scrollLeft + navEl.clientWidth >= navEl.scrollWidth - 4);
+navEl.addEventListener('scroll', markEnd, { passive: true });
+addEventListener('resize', markEnd);
 for (const p of MAIN_PLACES) {
   const a = document.createElement('button');
   a.type = 'button';
@@ -400,7 +411,7 @@ function openPanel(p) {
       <p><a class="link" href="${CLINIC.reviewsUrl}" target="_blank" rel="noopener">Read every review on Google</a></p>
       <p class="panel__eyebrow rv-label">Patient videos</p>
       ${REVIEW_VIDEOS.length
-        ? `<a class="rv-videos" href="${pagePathFor('reviews')}" target="_blank" rel="noopener" aria-label="Watch the patient videos (opens in a new tab)">${REVIEW_VIDEOS.slice(0, 3).map((v) => `<span class="rv-video"><img src="/reviews/v/${v.poster}" alt="" loading="lazy" /><span aria-hidden="true">&#9654;</span></span>`).join('')}</a>`
+        ? `<a class="rv-videos" href="${pagePathFor('reviews')}" aria-label="Watch the patient videos">${REVIEW_VIDEOS.slice(0, 3).map((v) => `<span class="rv-video"><img src="/reviews/v/${v.poster}" alt="" loading="lazy" /><span aria-hidden="true">&#9654;</span></span>`).join('')}</a>`
         : `<div class="rv-videos">${[1, 2, 3].map(() => `<div class="rv-video"><span aria-hidden="true">&#9654;</span><small>Coming soon</small></div>`).join('')}</div>`}`;
   }
   if (p.contact) {
@@ -411,9 +422,11 @@ function openPanel(p) {
       <dt>Hours</dt><dd>${CLINIC.hours}</dd>
     </dl>`;
   }
-  html += `<a class="panel__more" href="${pagePathFor(p.id)}" target="_blank" rel="noopener">View more<span class="sr">(opens in a new tab)</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 H13 V10 M13 3 L4 12" /></svg></a>`;
+  // One main action: the full page. Booking stays one quiet line below (and in the top bar).
+  html += `<a class="panel__more" href="${pagePathFor(p.id)}">View more<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8 H13 M9 4 L13 8 L9 12" /></svg></a>`;
   const wa = p.service ? waLink(`Hello Duval Clinic, I'd like to ask about ${p.sub.toLowerCase()}.`) : waLink();
-  html += `<div class="panel__actions"><a class="btn btn--gold" href="${wa}" target="_blank" rel="noopener">Book on WhatsApp</a><a class="link" href="${telLink()}">or call ${CLINIC.phoneDisplay}</a></div>`;
+  const call = p.contact ? '' : `<span aria-hidden="true">&middot;</span><a href="${telLink()}">Call ${CLINIC.phoneDisplay}</a>`;   // contact lists the number already
+  html += `<p class="panel__actions"><a href="${wa}" target="_blank" rel="noopener">Book on WhatsApp</a>${call}</p>`;
   const body = $('#panelBody');
   const swap = panel.classList.contains('is-open') && !reduced;
   const token = ++panelToken;
@@ -451,7 +464,11 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault();
   step(e.key === 'ArrowRight' ? 1 : -1);
 });
-$('#panelBody').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+$('#panelBody').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go);
+  // Leaving for a View-more page in this tab (a plain click, not cmd/ctrl/middle into a new tab).
+  if (e.target.closest('.panel__more, .rv-videos') && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) leftForPage = true;
+});
 /** Panel away, no camera move. */
 function hidePanel() {
   active = null;
@@ -479,16 +496,22 @@ const ROUTED = INTRO;
 let view = null;
 let stack = [];     // views in this tab's history, index = history depth
 let depth = 0;
-// Info pages ask whether the island is still open in another tab (see "Back to the island" in src/page/main.js).
-if ('BroadcastChannel' in window) { const ch = new BroadcastChannel('duval'); ch.onmessage = (m) => { if (m.data === 'island?') ch.postMessage('island!'); }; }
 
 // Opening the site always starts on the whole island. Only "Back to the island" from a View-more page returns to
 // its place. The address bar stays on / while exploring, so a phone reopening the tab or autocompleting the
 // address never drops the visitor into whichever place they looked at last.
 const fromInfo = (() => { try { const r = new URL(document.referrer); return r.origin === location.origin && r.pathname.startsWith('/info/'); } catch (e) { return false; } })();
 const asked = ROUTED ? idFromPath() : params.get('place');
-const initialView = (ROUTED && !fromInfo ? null : asked) ?? 'home';
-if (ROUTED) history.replaceState({ v: initialView, depth: 0 }, '', '/' + location.search);
+// Back button from a View-more page when the browser reloads the island (no page cache): the history entry still
+// holds the place the visitor left, so start there.
+const navType = performance.getEntriesByType('navigation')[0]?.type;
+const restored = ROUTED && navType === 'back_forward' && byId[history.state?.v] ? history.state : null;
+const initialView = restored?.v ?? (ROUTED && !fromInfo ? null : asked) ?? 'home';
+if (ROUTED) {
+  depth = restored?.depth ?? 0;
+  stack[depth] = initialView;
+  history.replaceState({ v: initialView, depth }, '', '/' + location.search);
+}
 
 function apply(v) {
   if (v === 'home') focusHome();
@@ -509,8 +532,16 @@ function go(v, { replace = false } = {}) {
   closeMenu();
   updateBack();
 }
-// Page brought back from the browser's memory (phone reopening the tab): start again on the island.
-window.addEventListener('pageshow', (e) => { if (e.persisted && opened && view !== 'island') go('island', { replace: true }); });
+// Page brought back from the browser's memory. Back from a View-more page a little later: stay on the place the
+// visitor left. Anything else (a phone reopening an old tab): start again on the island.
+let leftForPage = false, hiddenAt = 0;
+window.addEventListener('pagehide', () => { hiddenAt = Date.now(); });
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  const keep = leftForPage && Date.now() - hiddenAt < 30 * 60 * 1000;
+  leftForPage = false;
+  if (!keep && opened && view !== 'island') go('island', { replace: true });
+});
 window.addEventListener('popstate', (e) => {
   const v = e.state?.v ?? idFromPath() ?? 'home';
   depth = e.state?.depth ?? 0;
@@ -594,7 +625,9 @@ canvas.addEventListener('pointerup', (e) => {
   if (hit) go(hit.id);
 });
 let hoverEvt = null;
+let hovered = null, chipHover = null;   // building under the mouse, label under the mouse
 canvas.addEventListener('pointermove', (e) => { if (opened && e.buttons === 0 && e.pointerType === 'mouse') hoverEvt = e; }, { passive: true });
+canvas.addEventListener('pointerleave', () => { hovered = null; hoverEvt = null; });
 function pick(e) {
   ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -722,7 +755,18 @@ function frame() {
 
   stepFly(dt);
   if (!fly) controls.update(dt);
-  if (hoverEvt) { canvas.style.cursor = pick(hoverEvt) ? 'pointer' : 'grab'; hoverEvt = null; }
+  if (hoverEvt) { hovered = pick(hoverEvt); canvas.style.cursor = hovered ? 'pointer' : 'grab'; hoverEvt = null; }
+  // Hover on the overview: the building grows a little from its base and its label lights up.
+  const canLift = !active && !atHome && !fly;
+  let lifting = false;
+  for (const p of PLACES) {
+    const goal = canLift && (hovered === p || chipHover === p) ? 1 : 0;
+    const was = p.lift ?? 0;
+    p.lift = reduced ? goal : was + (goal - was) * Math.min(dt * 10, 1);
+    if (Math.abs(p.lift - goal) < 0.002) p.lift = goal;
+    if (p.lift !== was) { lifting = true; p.group.scale.setScalar(1 + 0.05 * p.lift); }
+    p.chip.classList.toggle('is-hover', goal === 1);
+  }
 
   // Sun follows the camera a little, from the upper left, so the visible side is always lit.
   camDir.copy(camera.position).normalize();
@@ -731,7 +775,7 @@ function frame() {
   // Re-render the shadow map only when the light has moved (at most every other frame), plus a slow refresh for clouds.
   frameNo++;
   const moved = lastShadowDir.angleTo(camDir) > 0.004;
-  if ((moved && frameNo % 2 === 0) || frameNo % 12 === 0 || frameNo < 3) { renderer.shadowMap.needsUpdate = true; lastShadowDir.copy(camDir); }
+  if (((moved || lifting) && frameNo % 2 === 0) || frameNo % 12 === 0 || frameNo < 3) { renderer.shadowMap.needsUpdate = true; lastShadowDir.copy(camDir); }
   // Adaptive resolution: if frames are slow for a second, render fewer pixels.
   if (ready && opened && !fly && performance.now() > perfFrom) {
     perfAcc += dt; perfN++;
@@ -768,7 +812,7 @@ function frame() {
     // Treatment houses are labelled once you are closer in (or browsing treatments), so the overview stays calm.
     const svcOk = !p.service || near || active?.hub || active?.service;
     const neighbour = active && active !== p && !(active.hub && p.service) && groupFor(active).includes(p);
-    const free = !active || (phone ? y < innerHeight * 0.42 : x < innerWidth - 470);   // not under the panel
+    const free = (!active || (phone ? y < innerHeight * 0.42 : x < innerWidth - 470)) && y < barTop - 6;   // not under the panel or the places bar
     const vis = svcOk && facing > (p.service ? 0.42 : 0.25) && ready && opened && (!active || active === p || (active.hub && p.service) || neighbour) && (!atHome || p.id === 'clinic') && y > 76 && free;
     if (vis) onLabels.push({ p, xc, y, cw, rank: (active === p ? 2 : 0) + (p.service ? 0 : 1) + facing });
     else { p.chip.classList.add('is-hidden'); p.chip.classList.remove('is-near'); p.chip.style.transform = `translate3d(${xc.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`; }
@@ -796,6 +840,18 @@ function frame() {
 requestAnimationFrame(frame);
 
 // Debug hook for screenshots.
+// First visit only: the six place labels glow softly one after another, so it is clear they can be clicked.
+// Stops at the first click, drag, wheel or key. Reduced motion: no animation.
+function hintOnce() {
+  try { if (reduced || localStorage.getItem('duval-hinted')) return; localStorage.setItem('duval-hinted', '1'); } catch (e) { return; }
+  const ac = new AbortController();
+  const stop = () => { labelsEl.classList.remove('is-hint'); ac.abort(); controls.removeEventListener('start', stop); };   // three's dispatcher has no { signal }
+  setTimeout(() => labelsEl.classList.add('is-hint'), 900);
+  setTimeout(stop, 9000);
+  for (const type of ['pointerdown', 'wheel', 'keydown']) window.addEventListener(type, stop, { signal: ac.signal, passive: true });
+  controls.addEventListener('start', stop);
+}
+
 const api = {
   camera, controls, focusPlace, PLACES, get view() { return view; }, elevation, renderer, scene,
   /** Debug: ms per frame with the GPU forced to finish (n frames). */
@@ -821,6 +877,7 @@ const api = {
     const first = initialView === 'home' ? 'island' : initialView;
     setTimeout(() => { if (!active && !fly) go(first, { replace: true }); }, 120);
     perfFrom = performance.now() + 3500;   // judge the frame rate only once things have settled
+    hintOnce();
   },
   focusHome,
   go,

@@ -34,24 +34,25 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   document.querySelectorAll('.pg-section, .pg-steps, .tp, .tp-cta').forEach((el) => { el.classList.add('pg-reveal'); io.observe(el); });
 }
 
-// "Back to the island". Info pages open in a new tab from the island, so the island is usually still open in the
-// tab next door, right where the visitor left it. Ask it: if it answers, close this tab and the browser shows it again.
-// Otherwise (shared link, island tab closed) go to the island, which then skips its loading screen and curtain.
-document.querySelectorAll('.pg-back, .rm-back').forEach((a) => a.addEventListener('click', (e) => {
-  let ref = null;
-  try { ref = new URL(document.referrer); } catch { /* no referrer */ }
-  if (!ref || ref.origin !== location.origin || ref.pathname.startsWith('/info/') || history.length > 1 || !('BroadcastChannel' in window)) return;
+// "Back to the island" (and "See it on the island"). View more opens pages in the same tab, so when the previous
+// entry in this tab is the island, step back to it: instant, and the island is exactly where the visitor left it.
+// Otherwise (shared link, or after moving between pages) follow the link: /<slug>/ skips the loader and curtain and
+// flies to the place, because it is reached from an /info/ page.
+function previousPage() {
+  try {
+    if (window.navigation?.currentEntry) {
+      const prev = navigation.entries()[navigation.currentEntry.index - 1];
+      return prev?.url ? new URL(prev.url) : null;
+    }
+    return document.referrer && history.length > 1 ? new URL(document.referrer) : null;
+  } catch { return null; }
+}
+document.querySelectorAll('.pg-back, .rm-back, [data-island]').forEach((a) => a.addEventListener('click', (e) => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const prev = previousPage();
+  if (prev?.origin !== location.origin || prev.pathname.startsWith('/info/')) return;
   e.preventDefault();
-  const ch = new BroadcastChannel('duval');
-  const leave = () => { ch.close(); location.href = a.href; };
-  const wait = setTimeout(leave, 160);
-  ch.onmessage = (m) => {
-    if (m.data !== 'island!') return;
-    clearTimeout(wait);
-    window.close();
-    setTimeout(leave, 250);   // the browser refused to close the tab
-  };
-  ch.postMessage('island?');
+  history.back();
 }));
 
 // "Find us" map (only on the contact page).

@@ -68,11 +68,11 @@ a { color: inherit; }
   transition: opacity 0.35s, scale 0.35s; }
 .chip.is-hidden { opacity: 0; scale: 0.9; pointer-events: none; }
 .chip__dot { width: 18px; height: 18px; border-radius: 50%; background: var(--navy); box-shadow: inset 0 0 0 5px var(--navy), inset 0 0 0 9px var(--gold); }
-.chip__n { color: rgba(11, 34, 54, 0.45); font-size: 11px; }
-.chip__sub { color: rgba(11, 34, 54, 0.5); }
+.chip__name { font-weight: 600; }
+.chip__sub { color: rgba(11, 34, 54, 0.5); font-size: 11.5px; }
 .chip--svc { padding: 5px 10px 5px 6px; gap: 6px; font-size: 11.5px; background: rgba(255, 255, 255, 0.82); }
 .chip--svc .chip__dot { width: 12px; height: 12px; box-shadow: inset 0 0 0 3px var(--navy), inset 0 0 0 6px var(--gold); }
-.chip:hover, .chip.is-active { box-shadow: 0 0 0 2px var(--gold), 0 8px 24px rgba(11, 34, 54, 0.16); }
+.chip:hover, .chip.is-hover, .chip.is-active { box-shadow: 0 0 0 2px var(--gold), 0 8px 24px rgba(11, 34, 54, 0.16); }
 
 .has-panel .w-hint { opacity: 0; pointer-events: none; }
 .btn--ghost { background: rgba(255,255,255,.82); color: var(--ink); border: 0; cursor: pointer; backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgba(11,34,54,.14); }
@@ -108,6 +108,11 @@ a { color: inherit; }
 /* At a building, neighbours keep a small label so you can hop across */
 .chip.is-near:not(.is-active) { opacity: 0.86; scale: 0.92; }
 .chip.is-near:not(.is-active) .chip__sub { display: none; }
+
+/* First visit: the place labels glow one after another (a ring on ::after, opacity and transform only). */
+.chip::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid var(--gold); opacity: 0; pointer-events: none; }
+.is-hint .chip:not(.chip--svc)::after { animation: chip-hint 1.5s ease-in-out calc(var(--i, 0) * 0.32s) 3 both; }
+@keyframes chip-hint { 0%, 100% { opacity: 0; transform: scale(0.94); } 45% { opacity: 1; transform: scale(1.04); } }
 .chip.is-near:hover { opacity: 1; scale: 1; }
 
 .panel__close { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(11, 34, 54, 0.06); font-size: 22px; line-height: 1; cursor: pointer; color: var(--ink); }
@@ -151,9 +156,11 @@ a.rv-videos:hover .rv-video img { transform: scale(1.05); }
   box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.7), inset 0 0 0 1px rgba(125, 100, 64, 0.45), 0 6px 18px rgba(125, 100, 64, 0.22); transition: box-shadow 0.25s, filter 0.25s; }
 .panel__more:hover { filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.8), inset 0 0 0 1px rgba(125, 100, 64, 0.6), 0 10px 26px rgba(125, 100, 64, 0.32); }
 .panel__more svg { width: 14px; height: 14px; fill: none; stroke: #1c1408; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.panel__more:hover svg { transform: translate(2px, -2px); }
+.panel__more:hover svg { transform: translateX(3px); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.panel__actions { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: center; }
+.panel__actions { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
+.panel__actions a { color: var(--ink); text-decoration: underline; text-decoration-color: rgba(11, 34, 54, 0.25); text-underline-offset: 3px; transition: text-decoration-color 0.25s; }
+.panel__actions a:hover { text-decoration-color: currentColor; }
 
 /* Loader */
 .w-loader { position: fixed; z-index: 20; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
@@ -169,11 +176,21 @@ a.rv-videos:hover .rv-video img { transform: scale(1.05); }
 @media (min-width: 901px) and (max-width: 1280px) {
   .w-nav { gap: 14px; }
   .w-places button { padding: 10px 8px; }
-  .w-places button span, .w-nav .w-long { display: none; }
+  .w-places button span, .w-nav .w-long, .chip__sub { display: none; }
 }
 @media (max-width: 520px) { .w-long { display: none; } }
 @media (max-width: 900px) {
-  .w-places { display: none; }
+  /* Phones: the place row becomes a swipeable bar along the bottom, shown on the island overview only. */
+  .w-places { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); margin: 0; gap: 4px;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; border-radius: 14px;
+    transition: opacity 0.35s, visibility 0s; }
+  .w-places::-webkit-scrollbar { display: none; }
+  /* Fade the right edge while there are more places to swipe to (the script drops it at the end). */
+  .w-places:not(.is-end) { mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+  .w-places button { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; scroll-snap-align: start; }
+  .w-places button span { display: none; }
+  .has-panel .w-places, .at-home .w-places, html:not(.is-open) body[data-intro] .w-places { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.25s, visibility 0s 0.25s; }
+  .w-hint { display: none; }
   .w-nav { gap: 10px; }
   .w-nav .btn { margin-left: auto; padding: 14px 14px; }
   .w-menu { position: fixed; top: 76px; left: 14px; right: 14px; width: auto; max-height: calc(100dvh - 100px); transform-origin: top center; }

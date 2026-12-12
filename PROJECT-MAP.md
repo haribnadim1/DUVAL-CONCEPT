@@ -7,7 +7,9 @@ Read this first in a new session. It says what the site is, where everything liv
 Website concept for **Duval Digital Smile Design Polyclinic**, 252 Jumeira Street, Dubai (a dental clinic: veneers, smile design).
 
 - **Home** is a 3D experience: a loading screen (blue, nav on top, the clinic's "duvʌl" sign letters drawn as a lit SVG with the 3D molar standing between the tall d and l stems, Enter bottom right), then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). After the curtain the camera stays on the whole island (labels in view, `homeDist()` in `src/world/main.js`); there is no visible headline (only a hidden h1). On phones `measurePhone()` sizes the island to the space below the top bar and shifts it there with a camera view offset; labels are kept inside the screen. Opening any address starts on the island; only "Back to the island" from a View-more page returns to its place. The address bar stays on `/` while exploring (history entries still work for Back). Clicking a building flies the camera there and opens a side panel.
-- Each panel has a bronze-gold **"View more"** (`.panel__more`), which goes to a normal full page at `/info/<slug>/`.
+- Each panel has a bronze-gold **"View more"** (`.panel__more`), the panel's one main action, which goes to a normal full page at `/info/<slug>/` **in the same tab**. Booking is one quiet line under it. Browser Back and "Back to the island" return to the place the visitor left (bfcache, or `history.state` after a reload).
+- Labels say what each place is ("Contact"); the building's island name ("The lighthouse") follows small, only above 1280 px wide. Hovering a building or its label grows the building a little (overview only). First visit only: the six labels glow one after another (`hintOnce()`, `localStorage` `duval-hinted`).
+- Phones: the desktop place row `#placeNav` becomes a swipeable bar along the bottom on the overview (hidden while a panel is open); `measurePhone()` fits the island above it and labels stay above it.
 
 **Stack**
 - Vite 8, three.js r187, plain JS modules. No framework, no TypeScript.
@@ -76,7 +78,7 @@ Slugs and titles live in **`src/routes.js`** (`ROUTES`). Place ids: `clinic, smi
 | File | Does |
 |---|---|
 | `src/page/render.js` | All page HTML as strings. `renderShell(id)` picks the layout: **reviews** -> `roomShell`, **contact** -> `mapShell`, has a `TREATMENTS` entry -> treatment page, otherwise the generic page (hero, body, blocks, coming soon, prev/next). Header, footer and logo live here. |
-| `src/page/main.js` | Page script: renders in dev, reveal on scroll, "Back to the island" (pings the island tab, else navigates). Loads modules **only if** their section exists: `[data-visit-map]`, `[data-layers]`, `[data-story]`, `[data-room]`. |
+| `src/page/main.js` | Page script: renders in dev, reveal on scroll, "Back to the island" (`history.back()` when the previous entry in this tab is the island, else follows the link). Loads modules **only if** their section exists: `[data-visit-map]`, `[data-layers]`, `[data-story]`, `[data-room]`. |
 | `src/page/page.css` | Base tokens (colours, fonts) and the generic page. |
 | `src/about/*` | About page (`/info/about/`, id `clinic`): `markup.js` (all words, facts from `config.js`), `about.css` (ivory, navy, bronze; heavy grotesk), `about.js` (facade settles on scroll, manifesto lights word by word, rooms slide sideways while pinned; phones swipe). Photos in `public/about/` (from `dslr/`, made with sharp). |
 | `src/reviews/*` | Reviews page: a full-screen "lounge" with a looping row of videos (CSS 3D, no library). |

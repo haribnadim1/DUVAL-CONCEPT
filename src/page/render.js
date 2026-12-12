@@ -43,7 +43,7 @@ function hero(id) {
     <div class="pg-actions">
       <a class="btn btn--dark" href="${wa}" target="_blank" rel="noopener">Book on WhatsApp</a>
       <a class="btn btn--ghost" href="${telLink()}">Call ${esc(CLINIC.phoneDisplay)}</a>
-      <a class="link" href="${pathFor(id)}">See it on the island</a>
+      <a class="link" href="${pathFor(id)}" data-island>See it on the island</a>
     </div>
   </header>`;
 }

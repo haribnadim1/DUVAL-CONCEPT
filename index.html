@@ -54,11 +54,12 @@
       .ld__word { bottom: 27vh; height: auto; width: 90vw; } .ld__foot { right: auto; left: 50%; transform: translateX(-50%); bottom: 5vh; justify-items: center; } }
   </style>
   <script>
-    // Back from an info page, or seen the intro before (any earlier visit): skip the loading count and the curtain.
+    // Back from an info page (link or browser Back), or seen the intro before: skip the loading count and the curtain.
     // Add ?intro to the address to see the loader and curtain again.
     try {
       var r = document.referrer ? new URL(document.referrer) : null, seen = localStorage.getItem('duval-seen');
-      if (!/[?&]intro\b/.test(location.search) && (seen || (r && r.origin === location.origin && r.pathname.indexOf('/info/') === 0))) document.documentElement.classList.add('is-return');
+      var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0], back = nav && nav.type === 'back_forward';
+      if (!/[?&]intro\b/.test(location.search) && (seen || back || (r && r.origin === location.origin && r.pathname.indexOf('/info/') === 0))) document.documentElement.classList.add('is-return');
     } catch (e) {}
   </script>
 </head>
