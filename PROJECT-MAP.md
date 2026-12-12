@@ -39,6 +39,7 @@ npx wrangler deploy  # publish dist/ to Cloudflare
 | `/info/<slug>/` | Full page for that place, pre-rendered HTML | `page.html` -> `src/page/main.js`, markup from `src/page/render.js` |
 | `/world.html` | The island alone, without loader or curtain (for testing) | `world.html` -> `src/world/main.js` |
 | `/404.html` | Unknown address: island home | |
+| `/dummy/` | Test page, linked from nowhere: the home page plus the WhatsApp moon (top right, carved chat bubble, tap opens a WhatsApp card). Keeps its own address while exploring (`HOME_URL` in `src/world/main.js`). | `dummy.html` -> `src/main.js` + `src/dummy/moon.js` |
 
 In dev, `/info/*` is served from `page.html` and rendered in the browser. In the build it is pre-rendered.
 
