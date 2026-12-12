@@ -507,11 +507,10 @@ const asked = ROUTED ? idFromPath() : params.get('place');
 const navType = performance.getEntriesByType('navigation')[0]?.type;
 const restored = ROUTED && navType === 'back_forward' && byId[history.state?.v] ? history.state : null;
 const initialView = restored?.v ?? (ROUTED && !fromInfo ? null : asked) ?? 'home';
-const HOME_URL = location.pathname.startsWith('/dummy') ? '/dummy/' : '/';   // the unlinked test page keeps its own address
 if (ROUTED) {
   depth = restored?.depth ?? 0;
   stack[depth] = initialView;
-  history.replaceState({ v: initialView, depth }, '', HOME_URL + location.search);
+  history.replaceState({ v: initialView, depth }, '', '/' + location.search);
 }
 
 function apply(v) {
@@ -525,7 +524,7 @@ function go(v, { replace = false } = {}) {
   view = v;
   apply(v);
   if (ROUTED) {
-    const url = HOME_URL;
+    const url = '/';
     if (replace) { stack[depth] = v; history.replaceState({ v, depth }, '', url + (depth === 0 ? location.search : '')); }
     else { stack = stack.slice(0, depth + 1); depth++; stack[depth] = v; history.pushState({ v, depth }, '', url); }
     document.title = titleFor(byId[v] ? v : null);

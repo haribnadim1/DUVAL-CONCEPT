@@ -9,6 +9,7 @@ Website concept for **Duval Digital Smile Design Polyclinic**, 252 Jumeira Stree
 - **Home** is a 3D experience: a loading screen (blue, nav on top, the clinic's "duvʌl" sign letters drawn as a lit SVG with the 3D molar standing between the tall d and l stems, Enter bottom right), then a silk curtain you scroll open, then a small 3D island. Each building on the island is one place (About, Smile design, Treatments, Contact, Reviews...). After the curtain the camera stays on the whole island (labels in view, `homeDist()` in `src/world/main.js`); there is no visible headline (only a hidden h1). On phones `measurePhone()` sizes the island to the space below the top bar and shifts it there with a camera view offset; labels are kept inside the screen. Opening any address starts on the island; only "Back to the island" from a View-more page returns to its place. The address bar stays on `/` while exploring (history entries still work for Back). Clicking a building flies the camera there and opens a side panel.
 - Each panel has a bronze-gold **"View more"** (`.panel__more`), the panel's one main action, which goes to a normal full page at `/info/<slug>/` **in the same tab**. Booking is one quiet line under it. Browser Back and "Back to the island" return to the place the visitor left (bfcache, or `history.state` after a reload).
 - Labels say what each place is ("Contact"); the building's island name ("The lighthouse") follows small, only above 1280 px wide. Hovering a building or its label grows the building a little (overview only). First visit only: the six labels glow one after another (`hintOnce()`, `localStorage` `duval-hinted`).
+- **WhatsApp moon** (`src/moon/`): a realistic moon pinned top right of the island view (brown-grey shader stone, craters, the chat bubble dug in as a trench). Tap opens a small card with the WhatsApp link. Hidden while a panel is open. It is an add-on: loaded by one `<script>` line in `index.html`, it only reads `window.duvalWorld`. To remove it, delete that line (and the folder).
 - Phones: the desktop place row `#placeNav` becomes a swipeable bar along the bottom on the overview (hidden while a panel is open); `measurePhone()` fits the island above it and labels stay above it.
 
 **Stack**
@@ -39,7 +40,6 @@ npx wrangler deploy  # publish dist/ to Cloudflare
 | `/info/<slug>/` | Full page for that place, pre-rendered HTML | `page.html` -> `src/page/main.js`, markup from `src/page/render.js` |
 | `/world.html` | The island alone, without loader or curtain (for testing) | `world.html` -> `src/world/main.js` |
 | `/404.html` | Unknown address: island home | |
-| `/dummy/` | Test page, linked from nowhere: the home page plus the WhatsApp moon (top right, realistic brown-grey moon shader with the chat bubble dug in as a trench, no green; tap opens a WhatsApp card). Keeps its own address while exploring (`HOME_URL` in `src/world/main.js`). | `dummy.html` -> `src/main.js` + `src/dummy/moon.js` |
 
 In dev, `/info/*` is served from `page.html` and rendered in the browser. In the build it is pre-rendered.
 

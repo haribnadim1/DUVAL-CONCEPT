@@ -1,4 +1,4 @@
-/* Dummy page only: the WhatsApp moon's label and card. */
+/* The WhatsApp moon's label and card (add-on, see src/moon/moon.js). */
 
 .moon-card { position: fixed; z-index: 12; top: var(--y, 140px); right: var(--x, 24px); width: min(300px, calc(100vw - 24px));
   padding: 18px 18px 16px; border-radius: 16px; background: #fff; color: var(--navy);

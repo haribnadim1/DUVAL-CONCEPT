@@ -1,4 +1,6 @@
-// Dummy page only (/dummy/): a small moon in the island's sky that opens WhatsApp.
+// The WhatsApp moon: a small moon in the island's sky that opens WhatsApp.
+// Self-contained add-on. It only reads window.duvalWorld and adds its own mesh, label and card; nothing else
+// depends on it. To remove it: delete the <script src="/src/moon/moon.js"> line in index.html (and this folder).
 // The moon is pinned to the top-right of the screen (it never turns away or slides under the bottom bar).
 // Its surface is drawn per pixel in the shader, like the real one: dark basalt seas, bright highlands, craters at
 // four sizes (bowl, raised rim, central peak on the big ones, bright ejecta around fresh ones) and fine dusty grain.
@@ -253,4 +255,4 @@ async function main() {
   };
 }
 
-main();
+main().catch((err) => console.warn('moon skipped:', err));   // a moon failure never breaks the island

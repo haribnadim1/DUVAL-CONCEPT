@@ -53,8 +53,6 @@ export function pagesPlugin() {
         write(dir, `${PAGE_PREFIX}/${r.path}`, fillShell(withMeta(page, pageTitle(id), pageDescription(id)), id));
       }
       writeFileSync(join(dir, '404.html'), island);
-      // Test page (WhatsApp moon), reachable only by its address /dummy/.
-      write(dir, 'dummy', readFileSync(join(dir, 'dummy.html'), 'utf8'));
     },
   };
 }

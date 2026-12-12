@@ -12,7 +12,6 @@ export default defineConfig({
         index: resolve(import.meta.dirname, 'index.html'),
         world: resolve(import.meta.dirname, 'world.html'),
         page: resolve(import.meta.dirname, 'page.html'),
-        dummy: resolve(import.meta.dirname, 'dummy.html'),   // test page, not linked anywhere
       },
     },
   },
